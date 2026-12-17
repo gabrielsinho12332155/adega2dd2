@@ -1,0 +1,2191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2D Adega · Estoque e PDV</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181c24;
+      --card-hover: #212733;
+      --border: #2a3140;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --ok: #10b981;
+      --danger: #ef4444;
+      --info: #3b82f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
+    .hidden { display: none !important; pointer-events: none !important; }
+
+    /* Tela de Login */
+    .login-overlay {
+      position: fixed; inset: 0; z-index: 999;
+      background: radial-gradient(circle at top, #1f2533 0%, #0f1115 70%);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .login-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      width: 100%; max-width: 360px; padding: 26px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .login-logo { font-size: 2.2rem; text-align: center; margin-bottom: 6px; }
+    .login-title { font-size: 1.3rem; font-weight: 800; color: var(--accent); text-align: center; margin-bottom: 4px; }
+    .login-sub { font-size: 0.84rem; color: var(--muted); text-align: center; margin-bottom: 18px; }
+
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: #141820; border-bottom: 1px solid var(--border);
+      padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px;
+      align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.05rem; color: var(--accent); cursor: pointer; }
+    .role-pill {
+      background: rgba(59, 130, 246, 0.16); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4);
+      padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+    }
+    .shift-pill {
+      background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4);
+      padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+    }
+    nav { display: flex; flex-wrap: wrap; gap: 6px; }
+    nav button {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    }
+    nav button.active { background: var(--accent); color: #111; border-color: var(--accent); }
+    .audio-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .btn-sm {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; cursor: pointer;
+    }
+    .btn-sm:hover { background: var(--card-hover); }
+
+    main { max-width: 1200px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px;
+    }
+    .grid-pdv { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 900px) { .grid-pdv { grid-template-columns: 1.6fr 1fr; } }
+
+    .hub-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 8px;
+    }
+    .hub-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+      cursor: pointer; transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+    .hub-card:hover { background: var(--card-hover); border-color: var(--accent); transform: translateY(-2px); }
+    .hub-icon { font-size: 2rem; }
+    .hub-title { font-size: 1.15rem; font-weight: 800; color: var(--text); }
+    .hub-desc { font-size: 0.85rem; color: var(--muted); line-height: 1.35; }
+    .hub-badge {
+      align-self: flex-start; background: rgba(245, 158, 11, 0.14); color: var(--accent);
+      border: 1px solid rgba(245, 158, 11, 0.35); padding: 4px 10px; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 700;
+    }
+
+    .search-row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    input, select {
+      background: #0d1016; color: var(--text); border: 1px solid var(--border);
+      padding: 9px 11px; border-radius: 8px; font-size: 0.92rem; width: 100%;
+    }
+    input:focus, select:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+    .topics { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .topic-btn {
+      background: #12161f; color: var(--muted); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    .topic-btn.active { background: var(--accent); color: #111; border-color: var(--accent); }
+
+    .products-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px;
+    }
+    .prod-card {
+      background: #131720; border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+    }
+    .prod-name { font-weight: 700; font-size: 0.88rem; line-height: 1.25; }
+    .prod-cat { font-size: 0.72rem; color: var(--muted); }
+    .prod-price { font-weight: 800; color: var(--accent); font-size: 0.98rem; }
+    .prod-stock { font-size: 0.74rem; color: var(--muted); }
+    .prod-stock.low { color: #fbbf24; font-weight: 700; }
+    .prod-stock.zero { color: var(--danger); font-weight: 700; }
+    .prod-actions { display: flex; gap: 5px; margin-top: 4px; }
+    .btn-primary {
+      background: var(--accent); color: #111; border: none; border-radius: 8px;
+      padding: 8px 12px; font-weight: 700; font-size: 0.85rem; cursor: pointer; width: 100%;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-ok { background: var(--ok); color: #062118; border: none; border-radius: 8px; padding: 10px 14px; font-weight: 800; cursor: pointer; width: 100%; }
+    .btn-danger { background: var(--danger); color: #fff; border: none; border-radius: 8px; padding: 6px 10px; font-weight: 700; cursor: pointer; }
+
+    .cart-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 0; border-bottom: 1px solid var(--border);
+    }
+    .cart-info { flex: 1; }
+    .cart-qty { display: flex; align-items: center; gap: 6px; }
+    .cart-qty button {
+      width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--border);
+      background: #10141c; color: var(--text); font-weight: 700; cursor: pointer;
+    }
+    .total-box {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 1.25rem; font-weight: 800; margin: 12px 0; padding-top: 8px; border-top: 1px solid var(--border);
+    }
+    .pay-methods { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 10px; }
+    .pay-btn {
+      background: #12161f; color: var(--text); border: 1px solid var(--border);
+      padding: 8px; border-radius: 8px; font-weight: 700; font-size: 0.82rem; cursor: pointer;
+    }
+    .pay-btn.active { background: var(--info); border-color: var(--info); color: #fff; }
+    .split-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; margin-bottom: 6px; align-items: center; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 8px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+
+    .stock-group-row td {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.20) 0%, #1c222e 100%);
+      border-top: 2px solid var(--accent);
+      border-bottom: 1px solid var(--border);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 0.88rem;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      padding: 10px 12px;
+    }
+    .stock-group-count {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-left: 8px;
+      text-transform: none;
+    }
+
+    .topic-sold-box {
+      background: #131720; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 10px;
+    }
+    .topic-sold-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.88rem; font-weight: 800; color: var(--accent); margin-bottom: 6px;
+    }
+    .topic-sold-item {
+      display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted);
+      padding: 2px 0;
+    }
+
+    .alert-box {
+      padding: 8px 10px; border-radius: 8px; font-size: 0.82rem; margin-bottom: 10px; font-weight: 600;
+    }
+    .alert-warn { background: rgba(245, 158, 11, 0.15); border: 1px solid #f59e0b; color: #fde68a; }
+    .alert-err { background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #fecaca; }
+    .alert-ok { background: rgba(16, 185, 129, 0.15); border: 1px solid #10b981; color: #a7f3d0; }
+
+    .bar-track {
+      width: 100%; height: 10px; background: #0d1016; border: 1px solid var(--border);
+      border-radius: 999px; overflow: hidden; margin-top: 4px;
+    }
+    .bar-fill { height: 100%; background: var(--accent); }
+    .bar-fill.loss { background: var(--danger); }
+    .bar-fill.ok { background: var(--ok); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); z-index: 100;
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      width: 100%; max-width: 460px; padding: 16px; max-height: 90vh; overflow-y: auto;
+    }
+    .modal-box h3 { margin-bottom: 10px; color: var(--accent); }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .quick-pcts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .option-pill-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 10px; }
+    .opt-btn {
+      background: #12161f; color: var(--text); border: 1px solid var(--border);
+      padding: 8px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; text-align: left;
+    }
+    .opt-btn.active { background: var(--accent); color: #111; border-color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <!-- TELA DE LOGIN -->
+  <div id="login-screen" class="login-overlay">
+    <div class="login-card">
+      <div class="login-logo">🍺</div>
+      <div class="login-title">2D Adega</div>
+      <div class="login-sub">Acesso restrito · Dono e Funcionário</div>
+      <form id="login-form">
+        <div class="field">
+          <label for="login-user">Usuário</label>
+          <input id="login-user" type="text" placeholder="dono ou funcionario" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="login-pass">Senha</label>
+          <input id="login-pass" type="password" placeholder="Digite a senha" autocomplete="current-password" required />
+        </div>
+        <div id="login-error" class="alert-box alert-err hidden">Usuário ou senha incorretos.</div>
+        <button type="submit" class="btn-primary" style="margin-top:6px;padding:10px;">Entrar no Sistema</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- SISTEMA PRINCIPAL -->
+  <div id="app-shell" class="hidden">
+    <header>
+      <div class="brand" id="brand-hub">
+        <span>🍺 2D Adega · Estoque e PDV</span>
+        <span id="header-role-badge" class="role-pill">Dono</span>
+        <span id="header-shift-badge" class="shift-pill">Turno aberto</span>
+      </div>
+      <nav>
+        <button id="tab-hub" class="active" data-tab="hub">Hub</button>
+        <button id="tab-pdv" data-tab="pdv">Balcão (PDV)</button>
+        <button id="tab-estoque" data-tab="estoque">Estoque</button>
+        <button id="tab-fechamento" data-tab="fechamento">Fechamento</button>
+        <button id="tab-historico" data-tab="historico">Histórico</button>
+      </nav>
+      <div class="audio-controls">
+        <button id="btn-open-shift" class="btn-sm">🟢 Abrir Turno</button>
+        <button id="btn-close-shift" class="btn-sm">🔴 Fechar Turno</button>
+        <button id="btn-audio-toggle" class="btn-sm">🔊 Som</button>
+        <button id="btn-audio-test" class="btn-sm">🔔 Testar</button>
+        <button id="btn-logout" class="btn-sm" style="border-color:rgba(239,68,68,0.5);color:#fca5a5;">🚪 Sair</button>
+      </div>
+    </header>
+
+    <main>
+      <div id="global-yellow-alert" class="alert-box alert-warn hidden"></div>
+
+      <section id="view-hub">
+        <div class="card">
+          <h2 style="font-size:1.1rem;margin-bottom:4px;">Escolha onde deseja operar</h2>
+          <p style="font-size:0.85rem;color:var(--muted);">Acesso rápido ao balcão (PDV), controle de estoque, fechamento de turno e histórico de vendas.</p>
+        </div>
+        <div class="hub-grid">
+          <div class="hub-card" data-go-tab="pdv">
+            <div>
+              <div class="hub-icon">🛒</div>
+              <div class="hub-title">Ir para o Balcão (PDV)</div>
+              <div class="hub-desc">Bipar código de barras direto na tela, lançar vendas, personalizar bebidas (500ml/770ml e Raiz 250ml), dividir pagamento e gerar QR Code Pix.</div>
+            </div>
+            <span class="hub-badge">Atendimento Rápido</span>
+          </div>
+
+          <div class="hub-card" data-go-tab="estoque">
+            <div>
+              <div class="hub-icon">📦</div>
+              <div class="hub-title">Ir para o Estoque</div>
+              <div class="hub-desc">Consultar quantidades separadas por faixa de categoria, monitorar insumos (ml e unidades), cadastrar itens ou importar/exportar JSON.</div>
+            </div>
+            <span class="hub-badge">Controle de Itens</span>
+          </div>
+
+          <div class="hub-card" data-go-tab="fechamento">
+            <div>
+              <div class="hub-icon">📊</div>
+              <div class="hub-title">Fechamento do Turno</div>
+              <div class="hub-desc">Ver o que mais saiu por tópico e por item individual, comparativo de início e fim do turno, formas de pagamento e perda/ganho nos 6 insumos principais.</div>
+            </div>
+            <span class="hub-badge">Turno e Rendimento</span>
+          </div>
+
+          <div class="hub-card" data-go-tab="historico">
+            <div>
+              <div class="hub-icon">🧾</div>
+              <div class="hub-title">Histórico de Vendas</div>
+              <div class="hub-desc">Revisar vendas lançadas com paginação, detalhes de itens, consumo de ml e formas de pagamento.</div>
+            </div>
+            <span class="hub-badge">Registro</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-pdv" class="hidden">
+        <div class="grid-pdv">
+          <div>
+            <div class="card">
+              <div class="search-row">
+                <input id="pdv-search" type="text" placeholder="Buscar produto ou bipar código de barras direto na tela..." />
+              </div>
+              <div id="pdv-topics" class="topics"></div>
+              <div id="pdv-products" class="products-grid"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <h3>🛒 Carrinho</h3>
+                <button id="btn-clear-cart" class="btn-sm">Limpar</button>
+              </div>
+              <div id="cart-items"></div>
+              <div id="stock-warning" class="alert-box alert-warn hidden"></div>
+
+              <div class="total-box owner-only">
+                <span>Total a Pagar</span>
+                <span id="cart-total" style="color:var(--accent);">R$ 0,00</span>
+              </div>
+
+              <div class="owner-only">
+                <div style="font-size:0.8rem;color:var(--muted);margin-bottom:6px;">Forma de Pagamento:</div>
+                <div class="pay-methods">
+                  <button class="pay-btn active" data-pay="Pix">Pix</button>
+                  <button class="pay-btn" data-pay="Débito">Débito</button>
+                  <button class="pay-btn" data-pay="Crédito">Crédito</button>
+                  <button class="pay-btn" data-pay="Dinheiro">Dinheiro</button>
+                  <button class="pay-btn" style="grid-column:span 2;" data-pay="Dividir">✂️ Dividir (até 4x)</button>
+                </div>
+
+                <div id="cash-box" class="hidden" style="margin-bottom:10px;">
+                  <label for="cash-received" style="font-size:0.78rem;color:var(--muted);">Valor recebido (R$):</label>
+                  <input id="cash-received" type="text" inputmode="decimal" placeholder="Ex: 52 ou 52.00" />
+                  <div class="quick-pcts" style="margin-top:6px;">
+                    <button type="button" class="btn-sm" data-cash="exact">Exato</button>
+                    <button type="button" class="btn-sm" data-cash="20">R$ 20</button>
+                    <button type="button" class="btn-sm" data-cash="50">R$ 50</button>
+                    <button type="button" class="btn-sm" data-cash="100">R$ 100</button>
+                  </div>
+                  <div id="change-output" style="font-size:0.9rem;font-weight:700;"></div>
+                </div>
+
+                <div id="pix-box" class="hidden" style="text-align:center;margin-bottom:10px;">
+                  <canvas id="pix-canvas" width="140" height="140" style="background:#fff;border-radius:8px;padding:4px;"></canvas>
+                  <div id="pix-label" style="font-size:0.78rem;color:var(--muted);margin-top:4px;"></div>
+                </div>
+
+                <div id="split-box" class="hidden" style="margin-bottom:10px;">
+                  <div style="display:flex;gap:6px;margin-bottom:6px;">
+                    <button type="button" id="btn-add-split" class="btn-sm">+ Forma</button>
+                    <button type="button" id="btn-split-even" class="btn-sm">Dividir igual</button>
+                  </div>
+                  <div id="split-rows"></div>
+                  <div id="split-status" class="alert-box alert-warn" style="margin-top:6px;"></div>
+                </div>
+              </div>
+
+              <button id="btn-finish-sale" class="btn-ok">✅ Finalizar Venda (F8)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-estoque" class="hidden">
+        <div class="card">
+          <div class="search-row">
+            <input id="stock-search" type="text" placeholder="Buscar no estoque..." style="flex:1;min-width:180px;" />
+            <select id="stock-cat-filter" style="max-width:220px;"></select>
+            <button id="btn-new-product" class="btn-primary owner-only" style="width:auto;">+ Novo Produto</button>
+            <button id="btn-export-json" class="btn-sm owner-only">⬇️ Exportar JSON</button>
+            <button id="btn-import-json" class="btn-sm owner-only">⬆️ Importar JSON</button>
+            <input id="input-import-json" type="file" accept="application/json,.json" class="hidden" />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Produto</th>
+                  <th>Categoria</th>
+                  <th>Código (EAN)</th>
+                  <th class="owner-only">Preço</th>
+                  <th>Estoque</th>
+                  <th class="owner-only">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="stock-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-fechamento" class="hidden">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <h3>📊 Fechamento e Comparativo do Turno</h3>
+            <button id="btn-copy-closing" class="btn-sm owner-only">📋 Copiar p/ WhatsApp</button>
+          </div>
+          <div id="closing-blocks"></div>
+        </div>
+
+        <div class="grid-pdv">
+          <div class="card">
+            <h3 style="margin-bottom:10px;">🏆 O que Mais Saiu no Turno (por Tópico e Item Individual)</h3>
+            <div id="top-items-chart"></div>
+          </div>
+
+          <div class="card owner-only">
+            <h3 style="margin-bottom:6px;">📉 Previsto × Real · 6 Insumos Principais</h3>
+            <p style="font-size:0.78rem;color:var(--muted);margin-bottom:10px;">
+              Álcool, Leite, Leite Condensado, Vinho, Licor 43 e Gelo de Sabor. Ajuste o valor real para ver % de perda ou ganho.
+            </p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Insumo</th>
+                    <th>Previsto</th>
+                    <th>Real</th>
+                    <th>% Perda / Ganho</th>
+                  </tr>
+                </thead>
+                <tbody id="yield-loss-tbody"></tbody>
+              </table>
+            </div>
+            <div id="yield-loss-bars" style="margin-top:10px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-historico" class="hidden">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3>🧾 Histórico de Vendas</h3>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button id="btn-hist-prev" class="btn-sm">◀</button>
+              <span id="history-page-info" style="font-size:0.82rem;color:var(--muted);">Pág 1/1</span>
+              <button id="btn-hist-next" class="btn-sm">▶</button>
+            </div>
+          </div>
+          <div id="history-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Personalização de Caipirinha / Gin -->
+  <div id="modal-drink" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 id="mdrink-title">Personalizar Bebida</h3>
+      <div id="mdrink-base-info" style="font-size:0.82rem;color:var(--muted);margin-bottom:10px;"></div>
+
+      <div class="field">
+        <label>Tamanho do Copo</label>
+        <div id="mdrink-sizes" class="option-pill-grid"></div>
+      </div>
+
+      <div class="field">
+        <label>Intensidade (Raiz = 250 ml de bebida alcoólica)</label>
+        <div id="mdrink-intensities" class="option-pill-grid"></div>
+      </div>
+
+      <div class="field">
+        <label>Destilado / Base</label>
+        <select id="mdrink-spirit"></select>
+      </div>
+
+      <div class="field">
+        <label>Adicionais</label>
+        <div id="mdrink-addons" class="option-pill-grid"></div>
+      </div>
+
+      <div class="total-box owner-only">
+        <span>Preço Unitário</span>
+        <span id="mdrink-final-price" style="color:var(--accent);">R$ 0,00</span>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button id="btn-confirm-drink" class="btn-primary">Adicionar ao Carrinho</button>
+        <button id="btn-cancel-drink" class="btn-sm">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Edição Rápida de Preço -->
+  <div id="modal-price" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3>💲 Editar Preço Rápido</h3>
+      <div id="mp-prod-name" style="font-weight:700;margin-bottom:8px;"></div>
+      <div class="quick-pcts">
+        <button class="btn-sm" data-pct="-10">-10% Promo</button>
+        <button class="btn-sm" data-pct="-20">-20% Black</button>
+        <button class="btn-sm" data-pct="10">+10% Alta</button>
+        <button class="btn-sm" data-pct="20">+20% Alta</button>
+      </div>
+      <div class="field">
+        <label>Novo Preço (R$)</label>
+        <input id="mp-value" type="number" step="0.01" />
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button id="btn-save-price" class="btn-primary">Salvar no Produto</button>
+        <button id="btn-cancel-price" class="btn-sm">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Cadastro/Edição de Produto -->
+  <div id="modal-product" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 id="mprod-title">Novo Produto</h3>
+      <input id="mprod-id" type="hidden" />
+      <div class="field">
+        <label>Nome</label>
+        <input id="mprod-name" type="text" />
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label>Categoria / Tópico</label>
+          <select id="mprod-cat"></select>
+        </div>
+        <div class="field">
+          <label>Código de Barras (EAN)</label>
+          <input id="mprod-ean" type="text" />
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label>Preço (R$)</label>
+          <input id="mprod-price" type="number" step="0.01" />
+        </div>
+        <div class="field">
+          <label>Estoque Atual</label>
+          <input id="mprod-stock" type="number" step="1" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Estoque Mínimo</label>
+        <input id="mprod-min" type="number" step="1" />
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button id="btn-save-product" class="btn-primary">Salvar</button>
+        <button id="btn-cancel-product" class="btn-sm">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'adega2d_fix_v12';
+      const AUTH_SESSION_KEY = 'adega2d_auth_v2';
+      const ALCOHOL_INSUMO_ID = 'insumo-alcool-ml';
+
+      const ACCOUNTS = {
+        dono: { pass: '2026', role: 'DONO', label: 'Dono' },
+        funcionario: { pass: '2026', role: 'FUNCIONARIO', label: 'Funcionário' },
+        adega2d: { pass: '2026', role: 'DONO', label: 'Dono' }
+      };
+
+      const MAIN_SIX_INSUMOS = [
+        { id: ALCOHOL_INSUMO_ID, name: 'Bebida Alcoólica', unit: 'ml', defaultStock: 50000 },
+        { id: 'insumo-leite-ml', name: 'Leite', unit: 'ml', defaultStock: 20000 },
+        { id: 'insumo-leite-cond-ml', name: 'Leite Condensado', unit: 'ml', defaultStock: 15000 },
+        { id: 'insumo-vinho-ml', name: 'Vinho', unit: 'ml', defaultStock: 15000 },
+        { id: 'insumo-licor43-ml', name: 'Licor 43', unit: 'ml', defaultStock: 5000 },
+        { id: 'insumo-gelo-sabor-un', name: 'Gelo de Sabor', unit: 'un', defaultStock: 150 }
+      ];
+
+      const EXTRA_UNIT_INSUMOS = [
+        { id: 'insumo-pacoca-un', name: 'Paçoca (unidades)', unit: 'un', defaultStock: 45 },
+        { id: 'insumo-bis-un', name: 'Bis (unidades)', unit: 'un', defaultStock: 60 },
+        { id: 'insumo-fini-un', name: 'Fini (unidades)', unit: 'un', defaultStock: 50 }
+      ];
+
+      const CATEGORIES = [
+        'Insumos (ml)',
+        'Caipirinhas',
+        'Caipirinha Duo',
+        'Caipirinha de Gelatto',
+        'Caipirinhas Gourmet',
+        'Açaí e Promoção',
+        'Refrigerante / Energético',
+        'Gin Dose / Combo',
+        'Whisky / Doses',
+        'Long Necks',
+        'Cerveja Lata',
+        'Vinho e Derivados',
+        'Água',
+        'Carvão / Gelo',
+        'Tabacaria',
+        'Bomboniere e Salgadinhos'
+      ];
+
+      const SPIRITS = [
+        { label: 'Sem álcool (R$ 0,00)', extra: 0 },
+        { label: 'Cachaça Nono (R$ 0,00)', extra: 0 },
+        { label: 'Askov (R$ 0,00)', extra: 0 },
+        { label: 'Velho Barreiro (R$ 0,00)', extra: 0 },
+        { label: 'Saquê (+R$ 6,00)', extra: 6.00 },
+        { label: 'Smirnoff (+R$ 6,50)', extra: 6.50 },
+        { label: 'Skyy (+R$ 10,00)', extra: 10.00 },
+        { label: 'Absolut (+R$ 20,00)', extra: 20.00 },
+        { label: 'Ciroc Red Berry (+R$ 60,00)', extra: 60.00 }
+      ];
+
+      const SIZES = [
+        { label: '500ml', extra: 0 },
+        { label: '770ml (+R$ 3,00)', extra: 3.00 }
+      ];
+
+      const INTENSITIES = [
+        { label: 'De boa (150 ml · R$ 0,00)', extra: 0, alcoholMl: 150 },
+        { label: 'Na medida (200 ml · R$ 0,00)', extra: 0, alcoholMl: 200 },
+        { label: 'Raiz (250 ml · +R$ 1,50)', extra: 1.50, alcoholMl: 250 }
+      ];
+
+      const ADDONS = [
+        { id: 'leite_cond', label: 'Leite condensado 50ml (+R$ 2,00)', extra: 2.00, insumoId: 'insumo-leite-cond-ml', qty: 50 },
+        { id: 'licor43', label: 'Dose Licor 43 50ml (+R$ 15,00)', extra: 15.00, insumoId: 'insumo-licor43-ml', qty: 50 },
+        { id: 'gelo_sabor', label: 'Gelo saborizado (+R$ 2,50)', extra: 2.50, insumoId: 'insumo-gelo-sabor-un', qty: 1 }
+      ];
+
+      const DEFAULT_PRODUCTS = [
+        { id: ALCOHOL_INSUMO_ID, name: 'Bebida Alcoólica (ml)', cat: 'Insumos (ml)', price: 0, stock: 50000, min: 5000, ean: '', unit: 'ml' },
+
+        { id: '1', name: '4 estações (+18)', cat: 'Caipirinhas', price: 19.00, stock: 50, min: 10, ean: '', customizable: true },
+        { id: '2', name: 'LARANJA (+18)', cat: 'Caipirinhas', price: 14.00, stock: 50, min: 10, ean: '', customizable: true },
+        { id: '3', name: 'Manga (+18)', cat: 'Caipirinhas', price: 15.00, stock: 40, min: 10, ean: '', customizable: true },
+        { id: '4', name: 'LARANJA COM LIMÃO (+18)', cat: 'Caipirinhas', price: 14.50, stock: 40, min: 10, ean: '', customizable: true },
+        { id: '5', name: 'Limão (+18)', cat: 'Caipirinhas', price: 16.50, stock: 60, min: 12, ean: '', customizable: true },
+        { id: '6', name: 'Morango com pêssego (+18)', cat: 'Caipirinhas', price: 18.00, stock: 40, min: 10, ean: '', customizable: true },
+        { id: '7', name: 'Abacaxi (+18)', cat: 'Caipirinhas', price: 15.00, stock: 40, min: 10, ean: '', customizable: true },
+        { id: '8', name: 'Abacaxi com Limão (+18)', cat: 'Caipirinhas', price: 15.00, stock: 40, min: 10, ean: '', customizable: true },
+        { id: '9', name: 'Morango (+18)', cat: 'Caipirinhas', price: 20.00, stock: 50, min: 10, ean: '', customizable: true },
+        { id: '10', name: 'Limão em dobro 500 ml (+18)', cat: 'Caipirinhas', price: 30.00, stock: 30, min: 8, ean: '', customizable: true },
+        { id: '11', name: 'Morango e Limão (+18)', cat: 'Caipirinhas', price: 19.50, stock: 40, min: 10, ean: '', customizable: true },
+        { id: '12', name: 'Kiwi (+18)', cat: 'Caipirinhas', price: 23.00, stock: 30, min: 8, ean: '', customizable: true },
+        { id: '13', name: 'Maracujá (+18)', cat: 'Caipirinhas', price: 25.00, stock: 30, min: 8, ean: '', customizable: true },
+        { id: '14', name: 'Caipivinho (+18)', cat: 'Caipirinhas', price: 15.00, stock: 35, min: 8, ean: '', customizable: true },
+        { id: '15', name: 'ESPANHOLA (+18)', cat: 'Caipirinhas', price: 15.00, stock: 35, min: 8, ean: '', customizable: true },
+
+        { id: '16', name: 'Caipirinha Duo (2 frutas · 1 caipirinha)', cat: 'Caipirinha Duo', price: 22.00, stock: 40, min: 10, ean: '', customizable: true },
+
+        { id: '17', name: 'CHOCOLATE (Gelatto)', cat: 'Caipirinha de Gelatto', price: 30.00, stock: 25, min: 5, ean: '', customizable: true },
+        { id: '18', name: 'Chocomenta (Gelatto)', cat: 'Caipirinha de Gelatto', price: 29.00, stock: 25, min: 5, ean: '', customizable: true },
+        { id: '19', name: 'MORANGO GELATTO', cat: 'Caipirinha de Gelatto', price: 32.00, stock: 25, min: 5, ean: '', customizable: true },
+        { id: '20', name: 'MORANGO GELATTO C/ ICE', cat: 'Caipirinha de Gelatto', price: 37.00, stock: 20, min: 5, ean: '', customizable: true },
+        { id: '21', name: 'CHOCOLATE OVOMALTINE (Gelatto)', cat: 'Caipirinha de Gelatto', price: 35.00, stock: 20, min: 5, ean: '', customizable: true },
+
+        { id: '22', name: 'MORANGO GOURMET (+18)', cat: 'Caipirinhas Gourmet', price: 45.00, stock: 25, min: 5, ean: '', customizable: true },
+        { id: '23', name: 'KIWI GOURMET (+18)', cat: 'Caipirinhas Gourmet', price: 45.00, stock: 25, min: 5, ean: '', customizable: true },
+        { id: '24', name: 'ABACAXI GOURMET (+18)', cat: 'Caipirinhas Gourmet', price: 40.00, stock: 25, min: 5, ean: '', customizable: true },
+        { id: '25', name: 'LIMÃO GOURMET (+18)', cat: 'Caipirinhas Gourmet', price: 40.00, stock: 25, min: 5, ean: '', customizable: true },
+        { id: '26', name: 'MARACUJÁ GOURMET (+18)', cat: 'Caipirinhas Gourmet', price: 40.00, stock: 25, min: 5, ean: '', customizable: true },
+        { id: '27', name: 'PAÇOCA (+18)', cat: 'Caipirinhas Gourmet', price: 35.00, stock: 25, min: 5, ean: '', customizable: true },
+        { id: '28', name: 'CAIPIRINHA DE AÇAÍ E MARACUJÁ (+18)', cat: 'Caipirinhas Gourmet', price: 33.00, stock: 25, min: 5, ean: '', customizable: true },
+        { id: '29', name: 'CAIPIFROZEN COM SKOL GT (+18)', cat: 'Caipirinhas Gourmet', price: 23.00, stock: 30, min: 6, ean: '', customizable: true },
+        { id: '30', name: 'CAIPIRINHA DE AÇAÍ (+18)', cat: 'Caipirinhas Gourmet', price: 30.00, stock: 25, min: 5, ean: '', customizable: true },
+        { id: '31', name: 'CAIPIRONA (+18)', cat: 'Caipirinhas Gourmet', price: 26.00, stock: 25, min: 5, ean: '', customizable: true },
+
+        { id: '32', name: 'COPO DE AÇAÍ 500ML (3 adicionais)', cat: 'Açaí e Promoção', price: 22.00, stock: 30, min: 6, ean: '' },
+        { id: '33', name: 'COPO DE AÇAÍ 770ML (3 adicionais)', cat: 'Açaí e Promoção', price: 25.00, stock: 25, min: 6, ean: '' },
+        { id: '34', name: 'Pecado em Dose Tripla 500ml (+18)', cat: 'Açaí e Promoção', price: 40.00, stock: 20, min: 4, ean: '' },
+        { id: '35', name: 'COMBO COROTE 1L (+18)', cat: 'Açaí e Promoção', price: 20.00, stock: 25, min: 5, ean: '' },
+        { id: '36', name: 'MANSÃO MAROMBA 1L (+18)', cat: 'Açaí e Promoção', price: 22.00, stock: 25, min: 5, ean: '' },
+        { id: '37', name: '10 Skol Gelada 269ml (+18)', cat: 'Açaí e Promoção', price: 33.00, stock: 20, min: 4, ean: '' },
+        { id: '38', name: '10 Original Gelada 269ml (+18)', cat: 'Açaí e Promoção', price: 40.00, stock: 20, min: 4, ean: '' },
+
+        { id: '39', name: 'Energético Vibe 2L', cat: 'Refrigerante / Energético', price: 10.00, stock: 24, min: 6, ean: '' },
+        { id: '40', name: 'Energético Melancia 2L', cat: 'Refrigerante / Energético', price: 10.00, stock: 24, min: 6, ean: '' },
+        { id: '41', name: 'Energético Tropical 2L', cat: 'Refrigerante / Energético', price: 10.00, stock: 24, min: 6, ean: '' },
+        { id: '42', name: 'Energético Morango c/ Pêssego 2L', cat: 'Refrigerante / Energético', price: 10.00, stock: 24, min: 6, ean: '' },
+        { id: '43', name: 'FANTA UVA 2L', cat: 'Refrigerante / Energético', price: 10.00, stock: 24, min: 6, ean: '' },
+        { id: '44', name: 'FANTA LARANJA 2L', cat: 'Refrigerante / Energético', price: 10.00, stock: 24, min: 6, ean: '' },
+        { id: '45', name: 'Guaraná Antarctica 2L', cat: 'Refrigerante / Energético', price: 10.00, stock: 24, min: 6, ean: '' },
+        { id: '46', name: 'COCA COLA 350ML', cat: 'Refrigerante / Energético', price: 5.00, stock: 60, min: 12, ean: '7894900010015' },
+        { id: '47', name: 'ENERGÉTICO LATA RED BULL ORIGINAL', cat: 'Refrigerante / Energético', price: 10.00, stock: 48, min: 10, ean: '' },
+        { id: '48', name: 'MANGO LOKO 0 AÇÚCAR', cat: 'Refrigerante / Energético', price: 12.00, stock: 36, min: 8, ean: '' },
+        { id: '49', name: 'MONSTER TRADICIONAL 0 AÇÚCAR', cat: 'Refrigerante / Energético', price: 12.00, stock: 36, min: 8, ean: '' },
+        { id: '50', name: 'MONSTER RIO PUNCH', cat: 'Refrigerante / Energético', price: 12.00, stock: 36, min: 8, ean: '' },
+        { id: '51', name: 'MONSTER MELANCIA', cat: 'Refrigerante / Energético', price: 12.00, stock: 36, min: 8, ean: '' },
+        { id: '52', name: 'MONSTER TRADICIONAL', cat: 'Refrigerante / Energético', price: 12.00, stock: 48, min: 10, ean: '' },
+        { id: '53', name: 'MANGO LOKO TRADICIONAL', cat: 'Refrigerante / Energético', price: 12.00, stock: 48, min: 10, ean: '' },
+        { id: '54', name: 'MONSTER CEREJA', cat: 'Refrigerante / Energético', price: 12.00, stock: 36, min: 8, ean: '' },
+        { id: '55', name: 'MONSTER VIOLET', cat: 'Refrigerante / Energético', price: 12.00, stock: 36, min: 8, ean: '' },
+        { id: '56', name: 'MONSTER MORANGO', cat: 'Refrigerante / Energético', price: 12.00, stock: 36, min: 8, ean: '' },
+        { id: '57', name: 'MONSTER COCO', cat: 'Refrigerante / Energético', price: 12.00, stock: 36, min: 8, ean: '' },
+
+        { id: '58', name: 'GIN MELANCIA', cat: 'Gin Dose / Combo', price: 15.00, stock: 30, min: 6, ean: '', customizable: true },
+        { id: '59', name: 'GIN TROPICAL', cat: 'Gin Dose / Combo', price: 15.00, stock: 30, min: 6, ean: '', customizable: true },
+        { id: '60', name: 'GIN MORANGO COM PÊSSEGO', cat: 'Gin Dose / Combo', price: 15.00, stock: 30, min: 6, ean: '', customizable: true },
+        { id: '61', name: 'GIN MAÇÃ VERDE', cat: 'Gin Dose / Combo', price: 15.00, stock: 30, min: 6, ean: '', customizable: true },
+        { id: '62', name: "GIN ROCK'S COPÃO 770ML", cat: 'Gin Dose / Combo', price: 20.00, stock: 25, min: 5, ean: '' },
+        { id: '63', name: "GIN GORDON'S COPÃO 770ML", cat: 'Gin Dose / Combo', price: 25.00, stock: 20, min: 5, ean: '' },
+        { id: '64', name: 'GIN BEEFEATER COPÃO 770ML', cat: 'Gin Dose / Combo', price: 30.00, stock: 20, min: 5, ean: '' },
+        { id: '65', name: 'BUSCA BRISA DOSE 770ML (+18)', cat: 'Gin Dose / Combo', price: 20.00, stock: 20, min: 5, ean: '' },
+        { id: '66', name: 'BUSCA BRISA GARRAFA 1L (+18)', cat: 'Gin Dose / Combo', price: 45.00, stock: 12, min: 3, ean: '' },
+        { id: '67', name: 'COMBO DE GIN (Base)', cat: 'Gin Dose / Combo', price: 50.00, stock: 15, min: 3, ean: '' },
+        { id: '68', name: "COMBO GIN ROCK'S", cat: 'Gin Dose / Combo', price: 60.00, stock: 12, min: 3, ean: '' },
+        { id: '69', name: "COMBO GIN GORDON'S", cat: 'Gin Dose / Combo', price: 100.00, stock: 10, min: 2, ean: '' },
+        { id: '70', name: 'COMBO GIN BEEFEATER', cat: 'Gin Dose / Combo', price: 159.00, stock: 8, min: 2, ean: '' },
+        { id: '71', name: 'COMBO GIN TANQUERAY TRADICIONAL', cat: 'Gin Dose / Combo', price: 169.00, stock: 8, min: 2, ean: '' },
+        { id: '72', name: 'COMBO GIN TANQUERAY BOSSA NOVA', cat: 'Gin Dose / Combo', price: 194.00, stock: 6, min: 2, ean: '' },
+
+        { id: '73', name: 'DOSE DE CHANCELER', cat: 'Whisky / Doses', price: 15.00, stock: 40, min: 8, ean: '' },
+        { id: '74', name: 'DOSE DE CAVALO BRANCO', cat: 'Whisky / Doses', price: 25.00, stock: 35, min: 8, ean: '' },
+        { id: '75', name: 'DOSE RED LABEL', cat: 'Whisky / Doses', price: 30.00, stock: 35, min: 8, ean: '' },
+        { id: '76', name: "DOSE JACK DANIEL'S", cat: 'Whisky / Doses', price: 35.00, stock: 30, min: 6, ean: '' },
+        { id: '77', name: "DOSE JACK DANIEL'S MAÇÃ VERDE", cat: 'Whisky / Doses', price: 40.00, stock: 25, min: 6, ean: '' },
+        { id: '78', name: "DOSE JACK DANIEL'S FIRE", cat: 'Whisky / Doses', price: 40.00, stock: 25, min: 6, ean: '' },
+        { id: '79', name: 'DOSE LICOR 43 (+18)', cat: 'Whisky / Doses', price: 50.00, stock: 20, min: 5, ean: '' },
+        { id: '80', name: 'DOSE CIROC RED BERRY (+18)', cat: 'Whisky / Doses', price: 70.00, stock: 15, min: 4, ean: '' },
+        { id: '81', name: 'COMBO DE CHANCELER', cat: 'Whisky / Doses', price: 45.00, stock: 15, min: 3, ean: '' },
+        { id: '82', name: 'COMBO DE CAVALO BRANCO', cat: 'Whisky / Doses', price: 120.00, stock: 12, min: 3, ean: '' },
+        { id: '83', name: 'COMBO DE RED LABEL', cat: 'Whisky / Doses', price: 140.00, stock: 12, min: 3, ean: '' },
+        { id: '84', name: "COMBO JACK DANIEL'S OLD N°7", cat: 'Whisky / Doses', price: 200.00, stock: 8, min: 2, ean: '' },
+        { id: '85', name: "COMBO JACK DANIEL'S HONEY/FIRE/APPLE", cat: 'Whisky / Doses', price: 220.00, stock: 8, min: 2, ean: '' },
+
+        { id: '86', name: 'Heineken Long Neck 330ml (+18)', cat: 'Long Necks', price: 8.50, stock: 48, min: 12, ean: '' },
+        { id: '87', name: 'Corona Long Neck 330ml (+18)', cat: 'Long Necks', price: 9.00, stock: 48, min: 12, ean: '' },
+        { id: '88', name: 'Skol Beats Sense Long Neck 330ml (+18)', cat: 'Long Necks', price: 8.50, stock: 48, min: 12, ean: '' },
+        { id: '89', name: 'Heineken 0 Álcool Long Neck 330ml (+18)', cat: 'Long Necks', price: 8.50, stock: 36, min: 10, ean: '' },
+        { id: '90', name: 'Skol Beats Red Mix Long Neck 330ml (+18)', cat: 'Long Necks', price: 8.50, stock: 48, min: 12, ean: '' },
+
+        { id: '91', name: 'SKOL 269ml Lata (+18)', cat: 'Cerveja Lata', price: 3.50, stock: 96, min: 24, ean: '' },
+        { id: '92', name: 'IMPÉRIO 350ml Unidade', cat: 'Cerveja Lata', price: 4.25, stock: 60, min: 15, ean: '' },
+        { id: '93', name: 'IMPÉRIO FARDO 350ml (15 un)', cat: 'Cerveja Lata', price: 50.00, stock: 12, min: 3, ean: '' },
+        { id: '94', name: 'ICE SMIRNOFF 269ML (+18)', cat: 'Cerveja Lata', price: 7.50, stock: 48, min: 12, ean: '' },
+        { id: '95', name: 'ITAIPAVA 350ml Lata (+18)', cat: 'Cerveja Lata', price: 3.50, stock: 72, min: 18, ean: '' },
+        { id: '96', name: 'ITAIPAVA 350ml CX 12 un (+18)', cat: 'Cerveja Lata', price: 36.00, stock: 12, min: 3, ean: '' },
+        { id: '97', name: 'Original 269ml Lata (+18)', cat: 'Cerveja Lata', price: 4.50, stock: 72, min: 18, ean: '' },
+        { id: '98', name: 'Fardo Original 269ml CX 8 un (+18)', cat: 'Cerveja Lata', price: 55.00, stock: 12, min: 3, ean: '' },
+        { id: '99', name: 'Heineken 269ml Lata (+18)', cat: 'Cerveja Lata', price: 5.00, stock: 72, min: 18, ean: '' },
+        { id: '100', name: 'Heineken 269ml Fardo 8 un (+18)', cat: 'Cerveja Lata', price: 38.00, stock: 12, min: 3, ean: '' },
+        { id: '101', name: 'PETRA 269ml Unidade (+18)', cat: 'Cerveja Lata', price: 4.00, stock: 60, min: 15, ean: '' },
+        { id: '102', name: 'Budweiser CX 269ml 15 un (+18)', cat: 'Cerveja Lata', price: 50.00, stock: 10, min: 2, ean: '' },
+        { id: '103', name: 'Budweiser 269ml Unidade (+18)', cat: 'Cerveja Lata', price: 4.50, stock: 60, min: 15, ean: '' },
+
+        { id: '104', name: 'Vinho do Nono (+18)', cat: 'Vinho e Derivados', price: 23.00, stock: 24, min: 6, ean: '' },
+        { id: '105', name: 'Cantinho do Vale', cat: 'Vinho e Derivados', price: 7.00, stock: 36, min: 8, ean: '' },
+        { id: '106', name: 'Draft Chopp de Vinho (+18)', cat: 'Vinho e Derivados', price: 14.00, stock: 24, min: 6, ean: '' },
+
+        { id: '107', name: 'Água Mineral 500ml', cat: 'Água', price: 3.00, stock: 60, min: 15, ean: '' },
+        { id: '108', name: 'Água com Gás 500ml', cat: 'Água', price: 3.50, stock: 50, min: 12, ean: '' },
+
+        { id: '109', name: 'Carvão 2,5kg', cat: 'Carvão / Gelo', price: 17.00, stock: 20, min: 5, ean: '' },
+        { id: '110', name: 'Carvão 5kg', cat: 'Carvão / Gelo', price: 32.00, stock: 15, min: 4, ean: '' },
+        { id: '111', name: 'Gelo 2kg', cat: 'Carvão / Gelo', price: 5.00, stock: 40, min: 10, ean: '' },
+        { id: '112', name: 'Gelo de Coco', cat: 'Carvão / Gelo', price: 2.50, stock: 50, min: 12, ean: '' },
+        { id: '113', name: 'Gelo de Melancia', cat: 'Carvão / Gelo', price: 2.50, stock: 50, min: 12, ean: '' },
+        { id: '114', name: 'Gelo de Maracujá', cat: 'Carvão / Gelo', price: 2.50, stock: 50, min: 12, ean: '' },
+        { id: '115', name: 'Gelo de Maçã Verde', cat: 'Carvão / Gelo', price: 2.50, stock: 50, min: 12, ean: '' },
+
+        { id: '116', name: 'Essência Ziggy Chocomenta', cat: 'Tabacaria', price: 12.00, stock: 20, min: 5, ean: '' },
+        { id: '117', name: 'Essência Ziggy Coffee Cream', cat: 'Tabacaria', price: 12.00, stock: 20, min: 5, ean: '' },
+        { id: '118', name: 'Essência Ziggy Duas Goiabas', cat: 'Tabacaria', price: 11.99, stock: 20, min: 5, ean: '' },
+        { id: '119', name: 'Essência Ziggy Duas Maçãs Verdes', cat: 'Tabacaria', price: 11.99, stock: 20, min: 5, ean: '' },
+        { id: '120', name: 'Essência Ziggy Morango e Laranja', cat: 'Tabacaria', price: 11.99, stock: 20, min: 5, ean: '' },
+        { id: '121', name: 'Essência Ziggy Banana Tropical', cat: 'Tabacaria', price: 11.99, stock: 20, min: 5, ean: '' },
+        { id: '122', name: 'Essência Ziggy Yorgut', cat: 'Tabacaria', price: 11.99, stock: 20, min: 5, ean: '' },
+        { id: '123', name: 'Essência Ziggy Melancia', cat: 'Tabacaria', price: 11.99, stock: 25, min: 5, ean: '' },
+        { id: '124', name: 'Essência Ziggy Uva', cat: 'Tabacaria', price: 11.99, stock: 20, min: 5, ean: '' },
+        { id: '125', name: 'Essência Ziggy Berry', cat: 'Tabacaria', price: 11.99, stock: 20, min: 5, ean: '' },
+        { id: '126', name: 'Essência Ziggy Sorvete de Pistache', cat: 'Tabacaria', price: 11.99, stock: 20, min: 5, ean: '' },
+        { id: '127', name: 'Essência Ziggy Sorvete de Limão', cat: 'Tabacaria', price: 11.99, stock: 20, min: 5, ean: '' },
+        { id: '128', name: 'Essência Ziggy Maracujá', cat: 'Tabacaria', price: 11.99, stock: 20, min: 5, ean: '' },
+        { id: '129', name: 'Essência Ziggy Frutti', cat: 'Tabacaria', price: 11.99, stock: 20, min: 5, ean: '' },
+        { id: '130', name: 'Essência Ziggy Burley Mint', cat: 'Tabacaria', price: 11.99, stock: 20, min: 5, ean: '' },
+        { id: '131', name: 'Essência Ziggy Morango Tropical', cat: 'Tabacaria', price: 11.99, stock: 20, min: 5, ean: '' },
+        { id: '132', name: 'Essência Ziggy Manga Tropical', cat: 'Tabacaria', price: 11.99, stock: 20, min: 5, ean: '' },
+        { id: '133', name: 'Essência Ziggy Edição Limitada', cat: 'Tabacaria', price: 12.00, stock: 15, min: 4, ean: '' },
+        { id: '134', name: 'Essência Ziggy Cereja', cat: 'Tabacaria', price: 12.00, stock: 20, min: 5, ean: '' },
+        { id: '135', name: 'Essência Ziggy Fresh Passion', cat: 'Tabacaria', price: 11.99, stock: 20, min: 5, ean: '' },
+        { id: '136', name: 'Essência Ziggy Frutas Amarelas', cat: 'Tabacaria', price: 11.99, stock: 20, min: 5, ean: '' },
+        { id: '137', name: 'Essência Zomo', cat: 'Tabacaria', price: 10.00, stock: 25, min: 5, ean: '' },
+        { id: '138', name: 'Adalya Love 66', cat: 'Tabacaria', price: 17.00, stock: 20, min: 5, ean: '' },
+        { id: '139', name: 'Rosh Avulso', cat: 'Tabacaria', price: 25.00, stock: 10, min: 2, ean: '' },
+        { id: '140', name: 'Vaso Narguilé', cat: 'Tabacaria', price: 35.00, stock: 8, min: 2, ean: '' },
+        { id: '141', name: 'Abafador', cat: 'Tabacaria', price: 30.00, stock: 10, min: 2, ean: '' },
+        { id: '142', name: 'Pegador', cat: 'Tabacaria', price: 15.00, stock: 15, min: 3, ean: '' },
+        { id: '143', name: 'Kit de Mangueira', cat: 'Tabacaria', price: 35.00, stock: 8, min: 2, ean: '' },
+        { id: '144', name: 'Essência Onixx Red Drops', cat: 'Tabacaria', price: 13.50, stock: 20, min: 5, ean: '' },
+        { id: '145', name: 'Essência Onixx Mint', cat: 'Tabacaria', price: 13.50, stock: 20, min: 5, ean: '' },
+        { id: '146', name: 'Essência Onixx Blue Uva', cat: 'Tabacaria', price: 13.50, stock: 20, min: 5, ean: '' },
+        { id: '147', name: 'Essência Onixx Melancia', cat: 'Tabacaria', price: 13.50, stock: 20, min: 5, ean: '' },
+        { id: '148', name: 'Essência Onixx Chery Orange', cat: 'Tabacaria', price: 13.50, stock: 20, min: 5, ean: '' },
+        { id: '149', name: 'Carvão Fumax Caixa', cat: 'Tabacaria', price: 40.00, stock: 10, min: 2, ean: '' },
+        { id: '150', name: 'Carvão Fumax Unidade', cat: 'Tabacaria', price: 1.00, stock: 120, min: 25, ean: '' },
+        { id: '151', name: 'Carvão Power', cat: 'Tabacaria', price: 25.00, stock: 10, min: 2, ean: '' },
+        { id: '152', name: 'Carvão Abu Unidade', cat: 'Tabacaria', price: 0.50, stock: 150, min: 30, ean: '' },
+        { id: '153', name: 'Carvão Rainbow Caixa', cat: 'Tabacaria', price: 42.00, stock: 10, min: 2, ean: '' },
+        { id: '154', name: 'Carvão Rainbow Unidade', cat: 'Tabacaria', price: 1.00, stock: 120, min: 25, ean: '' },
+        { id: '155', name: 'Papel Alumínio Unidade', cat: 'Tabacaria', price: 0.50, stock: 200, min: 40, ean: '' },
+        { id: '156', name: 'Papel Alumínio Pacote 50 un', cat: 'Tabacaria', price: 15.00, stock: 15, min: 3, ean: '' },
+        { id: '157', name: 'Alumínio Alto Relevo Caixa', cat: 'Tabacaria', price: 22.00, stock: 12, min: 3, ean: '' },
+        { id: '158', name: 'Alumínio Alto Relevo Unidade', cat: 'Tabacaria', price: 0.75, stock: 150, min: 30, ean: '' },
+        { id: '159', name: 'Alumínio Alto Relevo Kit', cat: 'Tabacaria', price: 5.00, stock: 25, min: 5, ean: '' },
+        { id: '160', name: 'Alumínio Alto Relevo Pacote', cat: 'Tabacaria', price: 17.00, stock: 15, min: 3, ean: '' },
+
+        { id: '161', name: 'Pringles Cheddar e Bacon', cat: 'Bomboniere e Salgadinhos', price: 15.00, stock: 20, min: 5, ean: '' },
+        { id: '162', name: 'Pringles Original', cat: 'Bomboniere e Salgadinhos', price: 15.00, stock: 20, min: 5, ean: '' },
+        { id: '163', name: 'Charge', cat: 'Bomboniere e Salgadinhos', price: 5.00, stock: 30, min: 8, ean: '' },
+        { id: '164', name: 'Trident Morango', cat: 'Bomboniere e Salgadinhos', price: 3.50, stock: 40, min: 10, ean: '' },
+        { id: '165', name: 'Trident Tutti Frutti', cat: 'Bomboniere e Salgadinhos', price: 3.50, stock: 40, min: 10, ean: '' },
+        { id: '166', name: 'Trident Menta', cat: 'Bomboniere e Salgadinhos', price: 3.50, stock: 40, min: 10, ean: '' },
+        { id: '167', name: 'Trident Hortelã', cat: 'Bomboniere e Salgadinhos', price: 3.50, stock: 40, min: 10, ean: '' },
+        { id: '168', name: 'TicTac Menta Fresh', cat: 'Bomboniere e Salgadinhos', price: 3.80, stock: 35, min: 8, ean: '' },
+        { id: '169', name: 'Mentos', cat: 'Bomboniere e Salgadinhos', price: 3.00, stock: 40, min: 10, ean: '' },
+        { id: '170', name: 'Mentos Morango', cat: 'Bomboniere e Salgadinhos', price: 3.00, stock: 40, min: 10, ean: '' },
+        { id: '171', name: 'Fini Tubes', cat: 'Bomboniere e Salgadinhos', price: 2.00, stock: 50, min: 12, ean: '' },
+        { id: '172', name: 'Fini Tubes Morango Azedinho', cat: 'Bomboniere e Salgadinhos', price: 2.00, stock: 50, min: 12, ean: '' },
+        { id: '173', name: 'Barra Diamante Negro', cat: 'Bomboniere e Salgadinhos', price: 13.50, stock: 20, min: 5, ean: '' },
+        { id: '174', name: 'Barra Laka Branco', cat: 'Bomboniere e Salgadinhos', price: 13.50, stock: 20, min: 5, ean: '' },
+        { id: '175', name: 'Barra Lacta Oreo', cat: 'Bomboniere e Salgadinhos', price: 15.00, stock: 20, min: 5, ean: '' },
+        { id: '176', name: 'Paçoca c/ Chocolate', cat: 'Bomboniere e Salgadinhos', price: 1.00, stock: 80, min: 20, ean: '' },
+        { id: '177', name: 'Fondant de Leite', cat: 'Bomboniere e Salgadinhos', price: 3.00, stock: 30, min: 8, ean: '' },
+        { id: '178', name: 'Baton Duo', cat: 'Bomboniere e Salgadinhos', price: 3.00, stock: 35, min: 8, ean: '' },
+        { id: '179', name: 'Halls Preto', cat: 'Bomboniere e Salgadinhos', price: 2.50, stock: 40, min: 10, ean: '' },
+        { id: '180', name: 'Stikadinho Morango', cat: 'Bomboniere e Salgadinhos', price: 1.50, stock: 60, min: 15, ean: '' },
+        { id: '181', name: 'Twix / Snickers Barra', cat: 'Bomboniere e Salgadinhos', price: 5.00, stock: 30, min: 8, ean: '' },
+        { id: '182', name: 'Bis Xtra Tradicional', cat: 'Bomboniere e Salgadinhos', price: 5.00, stock: 30, min: 8, ean: '' },
+        { id: '183', name: 'Bis Xtra Branco', cat: 'Bomboniere e Salgadinhos', price: 5.00, stock: 30, min: 8, ean: '' },
+        { id: '184', name: 'Bis Xtra Oreo', cat: 'Bomboniere e Salgadinhos', price: 5.00, stock: 30, min: 8, ean: '' },
+        { id: '185', name: 'Prestígio', cat: 'Bomboniere e Salgadinhos', price: 5.00, stock: 30, min: 8, ean: '' },
+        { id: '186', name: 'Trento Branco c/ Cookies', cat: 'Bomboniere e Salgadinhos', price: 3.50, stock: 35, min: 8, ean: '' },
+        { id: '187', name: 'Trento Nuts', cat: 'Bomboniere e Salgadinhos', price: 3.50, stock: 35, min: 8, ean: '' },
+        { id: '188', name: 'Trento Massimo Chocolate', cat: 'Bomboniere e Salgadinhos', price: 3.50, stock: 35, min: 8, ean: '' },
+        { id: '189', name: 'Chokito', cat: 'Bomboniere e Salgadinhos', price: 5.00, stock: 30, min: 8, ean: '' }
+      ];
+
+      function computeTotalUnitStock(productsList) {
+        return productsList
+          .filter(p => p.unit !== 'ml')
+          .reduce((sum, p) => sum + Number(p.stock || 0), 0);
+      }
+
+      function createFreshShift(productsList) {
+        return {
+          isOpen: true,
+          openedAt: new Date().toLocaleString('pt-BR'),
+          closedAt: null,
+          startProductsCount: computeTotalUnitStock(productsList),
+          openingCash: 0,
+          soldByItem: {},
+          soldByCategory: {},
+          predictedSix: {
+            [ALCOHOL_INSUMO_ID]: 0,
+            'insumo-leite-ml': 0,
+            'insumo-leite-cond-ml': 0,
+            'insumo-vinho-ml': 0,
+            'insumo-licor43-ml': 0,
+            'insumo-gelo-sabor-un': 0
+          },
+          realSix: {
+            [ALCOHOL_INSUMO_ID]: 0,
+            'insumo-leite-ml': 0,
+            'insumo-leite-cond-ml': 0,
+            'insumo-vinho-ml': 0,
+            'insumo-licor43-ml': 0,
+            'insumo-gelo-sabor-un': 0
+          }
+        };
+      }
+
+      let state = {
+        products: DEFAULT_PRODUCTS.map(p => ({ ...p })),
+        sales: [],
+        audioEnabled: true,
+        shift: createFreshShift(DEFAULT_PRODUCTS)
+      };
+
+      let cart = [];
+      let activeTopic = 'Todos';
+      let paymentMode = 'Pix';
+      let splitPayments = [
+        { method: 'Débito', amount: 0 },
+        { method: 'Dinheiro', amount: 0 }
+      ];
+      let finishLock = false;
+      let historyPage = 1;
+      let editingPriceId = null;
+      let drinkDraft = null;
+      let audioCtx = null;
+      let bc = null;
+      let scanBuffer = '';
+      let lastScanTime = 0;
+
+      function getSession() {
+        try {
+          const raw = localStorage.getItem(AUTH_SESSION_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (parsed && (parsed.role === 'DONO' || parsed.role === 'FUNCIONARIO')) return parsed;
+          return null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function setSession(sess) {
+        try {
+          if (sess) localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(sess));
+          else localStorage.removeItem(AUTH_SESSION_KEY);
+        } catch (e) {}
+      }
+
+      function isOwner() {
+        const s = getSession();
+        return Boolean(s && s.role === 'DONO');
+      }
+
+      function ensureBaseInsumos() {
+        const allInsumos = [...MAIN_SIX_INSUMOS, ...EXTRA_UNIT_INSUMOS];
+        allInsumos.forEach(ins => {
+          if (!state.products.some(p => p.id === ins.id)) {
+            state.products.unshift({
+              id: ins.id,
+              name: ins.name,
+              cat: 'Insumos (ml)',
+              price: 0,
+              stock: ins.defaultStock,
+              min: Math.max(1, Math.round(ins.defaultStock * 0.15)),
+              ean: '',
+              unit: ins.unit
+            });
+          }
+        });
+      }
+
+      function updateRoleUI() {
+        const sess = getSession();
+        const logged = Boolean(sess);
+        document.getElementById('login-screen').classList.toggle('hidden', logged);
+        document.getElementById('app-shell').classList.toggle('hidden', !logged);
+
+        if (!logged) {
+          document.getElementById('login-error').classList.add('hidden');
+          document.getElementById('login-pass').value = '';
+          setTimeout(() => document.getElementById('login-user').focus(), 50);
+          return;
+        }
+
+        const owner = sess.role === 'DONO';
+        document.getElementById('header-role-badge').textContent = sess.label;
+        document.querySelectorAll('.owner-only').forEach(el => {
+          el.classList.toggle('hidden', !owner);
+        });
+
+        renderGlobalAlerts();
+        showTab('hub');
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.products) && parsed.products.length) state.products = parsed.products;
+            if (Array.isArray(parsed.sales)) state.sales = parsed.sales;
+            if (typeof parsed.audioEnabled === 'boolean') state.audioEnabled = parsed.audioEnabled;
+            if (parsed.shift && typeof parsed.shift === 'object') {
+              state.shift = Object.assign(createFreshShift(state.products), parsed.shift);
+              if (!state.shift.soldByCategory) state.shift.soldByCategory = {};
+            }
+          }
+        } catch (err) {}
+        ensureBaseInsumos();
+        if (!state.shift || typeof state.shift.startProductsCount !== 'number') {
+          state.shift = createFreshShift(state.products);
+        }
+      }
+
+      function saveState(broadcast = true) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          if (broadcast && bc) bc.postMessage({ type: 'SYNC' });
+        } catch (err) {}
+      }
+
+      try {
+        if ('BroadcastChannel' in window) {
+          bc = new BroadcastChannel('adega2d_v12_channel');
+          bc.onmessage = function () {
+            loadState();
+            renderGlobalAlerts();
+            renderPDV();
+            renderStock();
+            renderClosing();
+            renderHistory();
+          };
+        }
+      } catch (err) {}
+
+      function playSound(type) {
+        if (!state.audioEnabled) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!audioCtx) audioCtx = new AudioCtx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          if (type === 'beep') {
+            osc.frequency.setValueAtTime(1040, now);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            osc.start(now); osc.stop(now + 0.09);
+          } else if (type === 'success') {
+            osc.frequency.setValueAtTime(587, now);
+            osc.frequency.setValueAtTime(880, now + 0.1);
+            gain.gain.setValueAtTime(0.25, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+            osc.start(now); osc.stop(now + 0.29);
+          } else {
+            osc.frequency.setValueAtTime(220, now);
+            gain.gain.setValueAtTime(0.25, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            osc.start(now); osc.stop(now + 0.23);
+          }
+        } catch (err) {}
+      }
+
+      function toggleAudio() {
+        state.audioEnabled = !state.audioEnabled;
+        document.getElementById('btn-audio-toggle').textContent = state.audioEnabled ? '🔊 Som' : '🔇 Mudo';
+        saveState(false);
+      }
+
+      function fmt(v) {
+        return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      }
+
+      function fmtStock(p) {
+        if (p.unit === 'ml') return Number(p.stock || 0).toLocaleString('pt-BR') + ' ml';
+        return String(p.stock);
+      }
+
+      function isInsumoId(id) {
+        return [...MAIN_SIX_INSUMOS, ...EXTRA_UNIT_INSUMOS].some(x => x.id === id);
+      }
+
+      function parseMoneyInput(raw) {
+        if (typeof raw === 'number') return isNaN(raw) ? 0 : raw;
+        const clean = String(raw || '').trim().replace(',', '.');
+        const val = parseFloat(clean);
+        return isNaN(val) ? 0 : val;
+      }
+
+      function renderGlobalAlerts() {
+        const shiftBadge = document.getElementById('header-shift-badge');
+        shiftBadge.textContent = state.shift.isOpen ? 'Turno aberto' : 'Turno fechado';
+        shiftBadge.style.background = state.shift.isOpen ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)';
+        shiftBadge.style.color = state.shift.isOpen ? '#6ee7b7' : '#fca5a5';
+        shiftBadge.style.borderColor = state.shift.isOpen ? 'rgba(16, 185, 129, 0.4)' : 'rgba(239, 68, 68, 0.4)';
+
+        const lowItems = state.products.filter(p => Number(p.stock || 0) <= Number(p.min || 0));
+        const alertEl = document.getElementById('global-yellow-alert');
+        if (lowItems.length) {
+          const preview = lowItems.slice(0, 5).map(p => `${p.name} (${fmtStock(p)})`).join(' · ');
+          const extra = lowItems.length > 5 ? ` (+${lowItems.length - 5} itens)` : '';
+          alertEl.textContent = `⚠️ Aviso de Estoque Baixo/Zerado: ${preview}${extra} — vendas seguem liberadas.`;
+          alertEl.classList.remove('hidden');
+        } else {
+          alertEl.classList.add('hidden');
+        }
+      }
+
+      function openShift() {
+        state.shift = createFreshShift(state.products);
+        saveState(true);
+        playSound('success');
+        renderGlobalAlerts();
+        renderClosing();
+        alert(`Turno aberto!\nProdutos registrados na abertura: ${state.shift.startProductsCount} un\nCaixa inicial: R$ 0,00`);
+      }
+
+      function closeShift() {
+        state.shift.isOpen = false;
+        state.shift.closedAt = new Date().toLocaleString('pt-BR');
+        saveState(true);
+        renderGlobalAlerts();
+        showTab('fechamento');
+      }
+
+      function showTab(tab) {
+        ['hub', 'pdv', 'estoque', 'fechamento', 'historico'].forEach(t => {
+          document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+          document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+        });
+        if (tab === 'pdv') renderPDV();
+        if (tab === 'estoque') renderStock();
+        if (tab === 'fechamento') renderClosing();
+        if (tab === 'historico') renderHistory();
+      }
+
+      function initSelects() {
+        const filter = document.getElementById('stock-cat-filter');
+        const modalCat = document.getElementById('mprod-cat');
+        const spiritSelect = document.getElementById('mdrink-spirit');
+
+        filter.innerHTML = '<option value="Todos">Todas as categorias</option>' +
+          CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+        modalCat.innerHTML = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+        spiritSelect.innerHTML = SPIRITS.map((s, idx) => `<option value="${idx}">${s.label}</option>`).join('');
+      }
+
+      function handleProductClick(id) {
+        const p = state.products.find(x => x.id === id);
+        if (!p) return;
+        if (p.customizable) openDrinkModal(p);
+        else addDirectToCart(p);
+      }
+
+      function addDirectToCart(p) {
+        const existing = cart.find(c => c.cartKey === p.id);
+        if (existing) existing.qty += 1;
+        else cart.push({
+          cartKey: p.id,
+          id: p.id,
+          name: p.name,
+          cat: p.cat || 'Outros',
+          price: p.price,
+          qty: 1,
+          insumoDeductions: {}
+        });
+        playSound('beep');
+        renderCart();
+      }
+
+      function tryProcessBarcode(rawCode) {
+        const code = String(rawCode || '').trim();
+        if (!code) return false;
+        const prod = state.products.find(p => String(p.ean || '').trim() === code && !isInsumoId(p.id));
+        if (prod) {
+          showTab('pdv');
+          handleProductClick(prod.id);
+          const searchEl = document.getElementById('pdv-search');
+          if (searchEl) searchEl.value = '';
+          scanBuffer = '';
+          return true;
+        }
+        return false;
+      }
+
+      function openDrinkModal(p) {
+        drinkDraft = {
+          productId: p.id,
+          baseName: p.name,
+          cat: p.cat || 'Caipirinhas',
+          basePrice: p.price,
+          sizeIdx: 0,
+          intensityIdx: 1,
+          spiritIdx: 1,
+          addonIdxs: []
+        };
+        document.getElementById('mdrink-title').textContent = '🍹 ' + p.name;
+        document.getElementById('mdrink-base-info').textContent = isOwner() ? 'Preço base: ' + fmt(p.price) : 'Configuração de preparo';
+        document.getElementById('mdrink-spirit').value = '1';
+        renderDrinkModalOptions();
+        document.getElementById('modal-drink').classList.remove('hidden');
+      }
+
+      function renderDrinkModalOptions() {
+        if (!drinkDraft) return;
+        document.getElementById('mdrink-sizes').innerHTML = SIZES.map((s, i) =>
+          `<button type="button" class="opt-btn ${drinkDraft.sizeIdx === i ? 'active' : ''}" data-drink-size="${i}">${s.label}</button>`
+        ).join('');
+
+        document.getElementById('mdrink-intensities').innerHTML = INTENSITIES.map((it, i) =>
+          `<button type="button" class="opt-btn ${drinkDraft.intensityIdx === i ? 'active' : ''}" data-drink-int="${i}">${it.label}</button>`
+        ).join('');
+
+        document.getElementById('mdrink-addons').innerHTML = ADDONS.map((ad, i) => {
+          const active = drinkDraft.addonIdxs.includes(i);
+          return `<button type="button" class="opt-btn ${active ? 'active' : ''}" data-drink-addon="${i}">${ad.label}</button>`;
+        }).join('');
+
+        document.getElementById('mdrink-final-price').textContent = fmt(getDrinkDraftUnitPrice());
+      }
+
+      function getDrinkDraftUnitPrice() {
+        if (!drinkDraft) return 0;
+        const sizeExtra = SIZES[drinkDraft.sizeIdx]?.extra || 0;
+        const intExtra = INTENSITIES[drinkDraft.intensityIdx]?.extra || 0;
+        const spiritExtra = SPIRITS[drinkDraft.spiritIdx]?.extra || 0;
+        const addonsExtra = drinkDraft.addonIdxs.reduce((sum, idx) => sum + (ADDONS[idx]?.extra || 0), 0);
+        return Number((drinkDraft.basePrice + sizeExtra + intExtra + spiritExtra + addonsExtra).toFixed(2));
+      }
+
+      function buildDrinkDeductions(baseName, intensityObj, addonObjs) {
+        const map = {};
+        const add = (id, q) => {
+          if (id && q > 0) map[id] = (map[id] || 0) + q;
+        };
+
+        const lower = baseName.toLowerCase();
+        if (lower.includes('espanhola') || lower.includes('caipivinho')) {
+          add('insumo-vinho-ml', intensityObj.alcoholMl || 200);
+          if (lower.includes('espanhola')) add('insumo-leite-cond-ml', 30);
+        } else {
+          add(ALCOHOL_INSUMO_ID, intensityObj.alcoholMl || 200);
+        }
+
+        if (lower.includes('gourmet')) {
+          add('insumo-leite-ml', 100);
+          add('insumo-leite-cond-ml', 100);
+        } else if (lower.includes('gelatto')) {
+          add('insumo-leite-cond-ml', 50);
+        }
+
+        if (lower.includes('gin')) {
+          add('insumo-gelo-sabor-un', lower.includes('combo') ? 4 : 1);
+        }
+
+        addonObjs.forEach(ad => {
+          if (ad.id === 'gelo_sabor') {
+            add('insumo-gelo-sabor-un', lower.includes('combo') ? 4 : 1);
+          } else if (ad.insumoId) {
+            add(ad.insumoId, ad.qty);
+          }
+        });
+
+        return map;
+      }
+
+      function confirmDrinkModal() {
+        if (!drinkDraft) return;
+        const sizeObj = SIZES[drinkDraft.sizeIdx] || SIZES[0];
+        const intObj = INTENSITIES[drinkDraft.intensityIdx] || INTENSITIES[1];
+        const spiritObj = SPIRITS[drinkDraft.spiritIdx] || SPIRITS[0];
+        const addonObjs = drinkDraft.addonIdxs.map(i => ADDONS[i]).filter(Boolean);
+
+        const details = [
+          sizeObj.label.split(' (')[0],
+          spiritObj.label.split(' (')[0],
+          intObj.label.split(' (')[0]
+        ];
+        if (addonObjs.length) details.push(addonObjs.map(a => a.label.split(' (')[0]).join(', '));
+
+        const fullName = `${drinkDraft.baseName} [${details.join(' · ')}]`;
+        const unitPrice = getDrinkDraftUnitPrice();
+        const deductions = buildDrinkDeductions(drinkDraft.baseName, intObj, addonObjs);
+        const cartKey = `${drinkDraft.productId}|${drinkDraft.sizeIdx}|${drinkDraft.intensityIdx}|${drinkDraft.spiritIdx}|${drinkDraft.addonIdxs.slice().sort().join(',')}|${unitPrice}`;
+
+        const existing = cart.find(c => c.cartKey === cartKey);
+        if (existing) existing.qty += 1;
+        else cart.push({
+          cartKey,
+          id: drinkDraft.productId,
+          name: fullName,
+          cat: drinkDraft.cat || 'Caipirinhas',
+          price: unitPrice,
+          qty: 1,
+          insumoDeductions: deductions
+        });
+
+        playSound('beep');
+        closeDrinkModal();
+        renderCart();
+      }
+
+      function closeDrinkModal() {
+        document.getElementById('modal-drink').classList.add('hidden');
+        drinkDraft = null;
+      }
+
+      function renderPDV() {
+        const topicsEl = document.getElementById('pdv-topics');
+        const visibleCats = ['Todos', ...CATEGORIES.filter(c => c !== 'Insumos (ml)')];
+        topicsEl.innerHTML = visibleCats.map(c =>
+          `<button class="topic-btn ${activeTopic === c ? 'active' : ''}" data-topic="${c}">${c}</button>`
+        ).join('');
+
+        const q = document.getElementById('pdv-search').value.trim().toLowerCase();
+        const owner = isOwner();
+        const filtered = state.products.filter(p => {
+          if (isInsumoId(p.id)) return false;
+          const matchTopic = activeTopic === 'Todos' || p.cat === activeTopic;
+          const matchQuery = !q || p.name.toLowerCase().includes(q) || (p.ean && p.ean.includes(q));
+          return matchTopic && matchQuery;
+        });
+
+        const grid = document.getElementById('pdv-products');
+        if (!filtered.length) {
+          grid.innerHTML = '<div style="color:var(--muted);font-size:0.88rem;">Nenhum produto encontrado.</div>';
+          return;
+        }
+        grid.innerHTML = filtered.map(p => {
+          const stockClass = p.stock <= 0 ? 'zero' : (p.stock <= p.min ? 'low' : '');
+          return `
+            <div class="prod-card">
+              <div>
+                <div class="prod-cat">${p.cat}</div>
+                <div class="prod-name">${p.name}</div>
+                ${owner ? `<div class="prod-price">${fmt(p.price)}</div>` : ''}
+                <div class="prod-stock ${stockClass}">Estoque: ${p.stock}</div>
+              </div>
+              <div class="prod-actions">
+                <button class="btn-primary" data-add-id="${p.id}">${p.customizable ? '⚙️ Montar' : '+ Add'}</button>
+                ${owner ? `<button class="btn-sm" title="Editar preço" data-price-id="${p.id}">💲</button>` : ''}
+              </div>
+            </div>`;
+        }).join('');
+        renderCart();
+      }
+
+      function changeQty(cartKey, delta) {
+        const idx = cart.findIndex(c => c.cartKey === cartKey);
+        if (idx === -1) return;
+        cart[idx].qty += delta;
+        if (cart[idx].qty <= 0) cart.splice(idx, 1);
+        else if (delta > 0) playSound('beep');
+        renderCart();
+      }
+
+      function clearCart() {
+        cart = [];
+        renderCart();
+      }
+
+      function getCartTotal() {
+        return cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      }
+
+      function getCartInsumoTotals() {
+        const totals = {};
+        cart.forEach(item => {
+          const d = item.insumoDeductions || {};
+          Object.entries(d).forEach(([insId, amt]) => {
+            totals[insId] = (totals[insId] || 0) + Number(amt || 0) * item.qty;
+          });
+        });
+        return totals;
+      }
+
+      function renderCart() {
+        const el = document.getElementById('cart-items');
+        const warn = document.getElementById('stock-warning');
+        const owner = isOwner();
+
+        if (!cart.length) {
+          el.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;padding:8px 0;">Carrinho vazio</div>';
+          warn.classList.add('hidden');
+        } else {
+          const warnings = [];
+          cart.forEach(item => {
+            const p = state.products.find(x => x.id === item.id);
+            if (p && item.qty > p.stock) warnings.push(`${p.name} (estoque: ${p.stock})`);
+          });
+          const insTotals = getCartInsumoTotals();
+          Object.entries(insTotals).forEach(([insId, needAmt]) => {
+            const insProd = state.products.find(x => x.id === insId);
+            if (insProd) {
+              const unit = insProd.unit || 'ml';
+              if (Number(insProd.stock || 0) < needAmt) {
+                warnings.push(`${insProd.name}: precisa ${needAmt} ${unit}, saldo ${insProd.stock} ${unit}`);
+              } else {
+                warnings.push(`Consumo ${insProd.name}: ${needAmt} ${unit}`);
+              }
+            }
+          });
+
+          el.innerHTML = cart.map(item => `
+            <div class="cart-item">
+              <div class="cart-info">
+                <div style="font-weight:700;font-size:0.85rem;">${item.name}</div>
+                ${owner ? `<div style="font-size:0.78rem;color:var(--accent);">${fmt(item.price)} un</div>` : `<div style="font-size:0.76rem;color:var(--muted);">Qtd: ${item.qty}</div>`}
+              </div>
+              <div class="cart-qty">
+                <button data-cart-dec="${item.cartKey}">-</button>
+                <span>${item.qty}</span>
+                <button data-cart-inc="${item.cartKey}">+</button>
+                ${owner ? `<button class="btn-sm" data-price-id="${item.id}">💲</button>` : ''}
+              </div>
+            </div>`).join('');
+
+          if (warnings.length) {
+            warn.textContent = '⚠️ ' + warnings.join(' · ');
+            warn.classList.remove('hidden');
+          } else {
+            warn.classList.add('hidden');
+          }
+        }
+        document.getElementById('cart-total').textContent = fmt(getCartTotal());
+        updatePaymentUI();
+      }
+
+      function setPaymentMode(mode) {
+        paymentMode = mode;
+        document.querySelectorAll('.pay-btn').forEach(b => b.classList.toggle('active', b.dataset.pay === mode));
+        updatePaymentUI();
+      }
+
+      function updatePaymentUI() {
+        const total = getCartTotal();
+        document.getElementById('cash-box').classList.toggle('hidden', paymentMode !== 'Dinheiro' && !(paymentMode === 'Dividir' && splitPayments.some(s => s.method === 'Dinheiro')));
+        document.getElementById('pix-box').classList.toggle('hidden', paymentMode !== 'Pix' && !(paymentMode === 'Dividir' && splitPayments.some(s => s.method === 'Pix')));
+        document.getElementById('split-box').classList.toggle('hidden', paymentMode !== 'Dividir');
+
+        if (paymentMode === 'Dividir') {
+          renderSplitRows();
+        }
+        const pixAmount = paymentMode === 'Pix'
+          ? total
+          : splitPayments.filter(s => s.method === 'Pix').reduce((a, b) => a + parseMoneyInput(b.amount), 0);
+        if (pixAmount > 0) drawPixCanvas(pixAmount);
+        updateChange();
+      }
+
+      function drawPixCanvas(amount) {
+        const canvas = document.getElementById('pix-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#111';
+        for (let r = 0; r < 14; r++) {
+          for (let c = 0; c < 14; c++) {
+            const isCorner = (r < 4 && c < 4) || (r < 4 && c > 9) || (r > 9 && c < 4);
+            if (isCorner || ((r * 7 + c * 13 + Math.round(amount * 10)) % 3 === 0)) {
+              ctx.fillRect(c * 10 + 2, r * 10 + 2, 8, 8);
+            }
+          }
+        }
+        document.getElementById('pix-label').textContent = 'Pix demonstrativo: ' + fmt(amount);
+      }
+
+      function setQuickCash(val) {
+        const cashDue = paymentMode === 'Dinheiro'
+          ? getCartTotal()
+          : splitPayments.filter(s => s.method === 'Dinheiro').reduce((a, b) => a + parseMoneyInput(b.amount), 0);
+        document.getElementById('cash-received').value = val === 'exact' ? cashDue.toFixed(2) : val;
+        updateChange();
+      }
+
+      function updateChange() {
+        const out = document.getElementById('change-output');
+        const rec = parseMoneyInput(document.getElementById('cash-received').value);
+        const cashDue = paymentMode === 'Dinheiro'
+          ? getCartTotal()
+          : splitPayments.filter(s => s.method === 'Dinheiro').reduce((a, b) => a + parseMoneyInput(b.amount), 0);
+        if (rec <= 0) { out.textContent = ''; return; }
+        const diff = rec - cashDue;
+        if (diff < -0.009) {
+          out.style.color = 'var(--danger)';
+          out.textContent = 'Falta: ' + fmt(Math.abs(diff));
+        } else {
+          out.style.color = 'var(--ok)';
+          out.textContent = 'Troco: ' + fmt(diff);
+        }
+      }
+
+      function renderSplitRows() {
+        const box = document.getElementById('split-rows');
+        const activeSplit = document.activeElement;
+        const focusedIdx = activeSplit && activeSplit.matches('[data-split-amount]') ? Number(activeSplit.dataset.splitAmount) : null;
+
+        box.innerHTML = splitPayments.map((row, idx) => `
+          <div class="split-row">
+            <select data-split-method="${idx}">
+              ${['Pix', 'Débito', 'Crédito', 'Dinheiro'].map(m => `<option ${row.method === m ? 'selected' : ''}>${m}</option>`).join('')}
+            </select>
+            <input type="text" inputmode="decimal" value="${row.amount}" data-split-amount="${idx}" />
+            <button type="button" class="btn-danger" data-split-rm="${idx}">✕</button>
+          </div>`).join('');
+
+        if (focusedIdx !== null) {
+          const nextInp = box.querySelector(`[data-split-amount="${focusedIdx}"]`);
+          if (nextInp && document.activeElement !== nextInp) {
+            nextInp.focus();
+          }
+        }
+
+        const total = getCartTotal();
+        const sum = splitPayments.reduce((a, b) => a + parseMoneyInput(b.amount), 0);
+        const diff = total - sum;
+        const st = document.getElementById('split-status');
+        if (Math.abs(diff) < 0.01) {
+          st.className = 'alert-box alert-ok';
+          st.textContent = '✅ Valor fechado: ' + fmt(sum);
+        } else if (diff > 0) {
+          st.className = 'alert-box alert-warn';
+          st.textContent = 'Falta alocar: ' + fmt(diff);
+        } else {
+          st.className = 'alert-box alert-err';
+          st.textContent = 'Excedente: ' + fmt(Math.abs(diff));
+        }
+      }
+
+      function splitEvenly() {
+        const total = getCartTotal();
+        const n = splitPayments.length;
+        const base = Math.floor((total / n) * 100) / 100;
+        let used = 0;
+        splitPayments.forEach((row, i) => {
+          if (i < n - 1) { row.amount = base; used += base; }
+          else { row.amount = Number((total - used).toFixed(2)); }
+        });
+        updatePaymentUI();
+      }
+
+      function finishSale() {
+        if (finishLock) return;
+        if (!cart.length) { playSound('error'); return alert('O carrinho está vazio.'); }
+        const total = getCartTotal();
+        const insTotals = getCartInsumoTotals();
+        let breakdown = {};
+
+        if (isOwner() && paymentMode === 'Dividir') {
+          const sum = splitPayments.reduce((a, b) => a + parseMoneyInput(b.amount), 0);
+          if (Math.abs(total - sum) > 0.01) {
+            playSound('error');
+            return alert('A soma das formas de pagamento não bate com o total.');
+          }
+          splitPayments.forEach(s => {
+            breakdown[s.method] = (breakdown[s.method] || 0) + parseMoneyInput(s.amount);
+          });
+        } else {
+          breakdown[paymentMode] = total;
+        }
+
+        finishLock = true;
+        const btn = document.getElementById('btn-finish-sale');
+        btn.disabled = true;
+        btn.textContent = 'Processando...';
+
+        cart.forEach(item => {
+          const p = state.products.find(x => x.id === item.id);
+          if (p) p.stock = Number(p.stock || 0) - item.qty;
+          state.shift.soldByItem[item.name] = (state.shift.soldByItem[item.name] || 0) + item.qty;
+          const catName = item.cat || p?.cat || 'Outros';
+          state.shift.soldByCategory[catName] = (state.shift.soldByCategory[catName] || 0) + item.qty;
+        });
+
+        Object.entries(insTotals).forEach(([insId, amt]) => {
+          const insProd = state.products.find(x => x.id === insId);
+          if (insProd) insProd.stock = Number(insProd.stock || 0) - amt;
+          if (state.shift.predictedSix[insId] !== undefined) {
+            state.shift.predictedSix[insId] = Number(state.shift.predictedSix[insId] || 0) + amt;
+            state.shift.realSix[insId] = Number(state.shift.realSix[insId] || 0) + amt;
+          }
+        });
+
+        const totalAlcoholMl = Number(insTotals[ALCOHOL_INSUMO_ID] || 0);
+
+        state.sales.unshift({
+          id: Date.now().toString(),
+          date: new Date().toLocaleString('pt-BR'),
+          items: cart.map(c => ({ ...c })),
+          total,
+          alcoholMl: totalAlcoholMl,
+          paymentMode,
+          paymentBreakdown: breakdown
+        });
+
+        saveState(true);
+        playSound('success');
+        cart = [];
+        document.getElementById('cash-received').value = '';
+        renderGlobalAlerts();
+        renderPDV();
+
+        setTimeout(() => {
+          finishLock = false;
+          btn.disabled = false;
+          btn.textContent = '✅ Finalizar Venda (F8)';
+        }, 1200);
+      }
+
+      function renderStock() {
+        const q = document.getElementById('stock-search').value.trim().toLowerCase();
+        const cat = document.getElementById('stock-cat-filter').value;
+        const tbody = document.getElementById('stock-tbody');
+        const owner = isOwner();
+
+        const filtered = state.products.filter(p => {
+          const mc = cat === 'Todos' || p.cat === cat;
+          const mq = !q || p.name.toLowerCase().includes(q) || (p.ean && p.ean.includes(q));
+          return mc && mq;
+        });
+
+        const colSpan = owner ? 6 : 4;
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="${colSpan}" style="color:var(--muted);text-align:center;padding:16px;">Nenhum produto encontrado.</td></tr>`;
+          return;
+        }
+
+        const renderRow = (p) => `
+          <tr>
+            <td><strong>${p.name}</strong></td>
+            <td>${p.cat}</td>
+            <td>${p.ean || '-'}</td>
+            ${owner ? `<td>${fmt(p.price)}</td>` : ''}
+            <td style="color:${p.stock <= 0 ? 'var(--danger)' : (p.stock <= p.min ? '#fbbf24' : 'var(--text)')}">${fmtStock(p)}</td>
+            ${owner ? `<td><button class="btn-sm" data-edit-id="${p.id}">✏️ Editar</button></td>` : ''}
+          </tr>`;
+
+        if (cat === 'Todos') {
+          const orderedCats = [...CATEGORIES];
+          filtered.forEach(p => {
+            if (!orderedCats.includes(p.cat)) orderedCats.push(p.cat);
+          });
+
+          let html = '';
+          orderedCats.forEach(groupCat => {
+            const items = filtered.filter(p => p.cat === groupCat);
+            if (!items.length) return;
+            const labelCount = items.length === 1 ? '1 item' : `${items.length} itens`;
+            html += `<tr class="stock-group-row"><td colspan="${colSpan}">▸ ${groupCat}<span class="stock-group-count">(${labelCount})</span></td></tr>`;
+            html += items.map(renderRow).join('');
+          });
+          tbody.innerHTML = html;
+        } else {
+          tbody.innerHTML = filtered.map(renderRow).join('');
+        }
+      }
+
+      function openPriceModal(id) {
+        if (!isOwner()) return;
+        const p = state.products.find(x => x.id === id);
+        if (!p) return;
+        editingPriceId = id;
+        document.getElementById('mp-prod-name').textContent = p.name;
+        document.getElementById('mp-value').value = Number(p.price || 0).toFixed(2);
+        document.getElementById('modal-price').classList.remove('hidden');
+      }
+
+      function saveQuickPrice() {
+        const val = parseFloat(document.getElementById('mp-value').value);
+        if (isNaN(val) || val < 0) return;
+        const p = state.products.find(x => x.id === editingPriceId);
+        if (p) p.price = val;
+        cart.forEach(c => { if (c.id === editingPriceId) c.price = val; });
+        saveState(true);
+        closePriceModal();
+        renderPDV();
+        renderStock();
+      }
+
+      function closePriceModal() {
+        document.getElementById('modal-price').classList.add('hidden');
+        editingPriceId = null;
+      }
+
+      function openProductModal(id = '') {
+        if (!isOwner()) return;
+        const isEdit = Boolean(id);
+        document.getElementById('mprod-title').textContent = isEdit ? 'Editar Produto' : 'Novo Produto';
+        if (isEdit) {
+          const p = state.products.find(x => x.id === id);
+          if (!p) return;
+          document.getElementById('mprod-id').value = p.id;
+          document.getElementById('mprod-name').value = p.name;
+          document.getElementById('mprod-cat').value = p.cat;
+          document.getElementById('mprod-ean').value = p.ean || '';
+          document.getElementById('mprod-price').value = p.price;
+          document.getElementById('mprod-stock').value = p.stock;
+          document.getElementById('mprod-min').value = p.min;
+        } else {
+          document.getElementById('mprod-id').value = '';
+          document.getElementById('mprod-name').value = '';
+          document.getElementById('mprod-cat').value = CATEGORIES[1];
+          document.getElementById('mprod-ean').value = '';
+          document.getElementById('mprod-price').value = '';
+          document.getElementById('mprod-stock').value = '0';
+          document.getElementById('mprod-min').value = '5';
+        }
+        document.getElementById('modal-product').classList.remove('hidden');
+      }
+
+      function closeProductModal() {
+        document.getElementById('modal-product').classList.add('hidden');
+      }
+
+      function saveProductModal() {
+        const id = document.getElementById('mprod-id').value;
+        const existing = id ? state.products.find(x => x.id === id) : null;
+        const obj = {
+          id: id || Date.now().toString(),
+          name: document.getElementById('mprod-name').value.trim(),
+          cat: document.getElementById('mprod-cat').value,
+          ean: document.getElementById('mprod-ean').value.trim(),
+          price: parseFloat(document.getElementById('mprod-price').value) || 0,
+          stock: parseFloat(document.getElementById('mprod-stock').value) || 0,
+          min: parseFloat(document.getElementById('mprod-min').value) || 0,
+          unit: existing?.unit,
+          customizable: existing?.customizable
+        };
+        if (!obj.name) return alert('Informe o nome do produto.');
+        if (id) {
+          const idx = state.products.findIndex(x => x.id === id);
+          if (idx !== -1) state.products[idx] = obj;
+        } else {
+          state.products.unshift(obj);
+        }
+        saveState(true);
+        closeProductModal();
+        renderStock();
+        renderPDV();
+      }
+
+      function exportJSON() {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '2d-adega-estoque-v12.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      function importJSONFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (Array.isArray(parsed.products)) {
+              state.products = parsed.products;
+              if (Array.isArray(parsed.sales)) state.sales = parsed.sales;
+              if (typeof parsed.audioEnabled === 'boolean') state.audioEnabled = parsed.audioEnabled;
+              ensureBaseInsumos();
+              saveState(true);
+              renderStock();
+              renderPDV();
+              alert('JSON importado com sucesso!');
+            } else {
+              alert('Arquivo JSON inválido.');
+            }
+          } catch (err) {
+            alert('Erro ao ler o arquivo JSON.');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function getClosingTotals() {
+        const totals = { Pix: 0, Débito: 0, Crédito: 0, Dinheiro: 0, Geral: 0, UnitsSold: 0 };
+        state.sales.forEach(s => {
+          totals.Geral += Number(s.total || 0);
+          (s.items || []).forEach(it => {
+            totals.UnitsSold += Number(it.qty || 0);
+          });
+          const br = s.paymentBreakdown || { [s.paymentMode]: s.total };
+          Object.keys(br).forEach(k => {
+            if (totals[k] !== undefined) totals[k] += Number(br[k] || 0);
+          });
+        });
+        return totals;
+      }
+
+      function updateRealSix(insId, val) {
+        if (!isOwner()) return;
+        state.shift.realSix[insId] = parseFloat(val) || 0;
+        saveState(true);
+        renderClosing();
+      }
+
+      function buildCategoryAndItemBreakdown() {
+        const byCat = {};
+        const itemsByCat = {};
+
+        Object.entries(state.shift.soldByItem || {}).forEach(([itemName, qty]) => {
+          const count = Number(qty || 0);
+          if (count <= 0) return;
+
+          const baseName = itemName.split(' [')[0];
+          const prod = state.products.find(p => p.name === itemName || p.name === baseName);
+          const catName = prod?.cat || 'Outros';
+
+          byCat[catName] = (byCat[catName] || 0) + count;
+          if (!itemsByCat[catName]) itemsByCat[catName] = [];
+          itemsByCat[catName].push({ name: itemName, qty: count });
+        });
+
+        const sortedCats = Object.entries(byCat)
+          .sort((a, b) => b[1] - a[1])
+          .map(([cat, totalQty]) => ({
+            cat,
+            totalQty,
+            items: (itemsByCat[cat] || []).sort((a, b) => b.qty - a.qty)
+          }));
+
+        return sortedCats;
+      }
+
+      function renderClosing() {
+        const t = getClosingTotals();
+        const owner = isOwner();
+        const currentUnits = computeTotalUnitStock(state.products);
+        const startUnits = Number(state.shift.startProductsCount || 0);
+
+        const shiftSummaryHtml = `
+          <div class="row-2" style="margin-bottom:8px;">
+            <div class="card"><strong>Abertura do Turno</strong><div style="font-size:0.9rem;color:var(--muted);margin-top:4px;">${state.shift.openedAt || '-'}</div><div style="font-size:0.82rem;margin-top:4px;">Produtos na abertura: <strong>${startUnits} un</strong> · Atual: <strong>${currentUnits} un</strong></div></div>
+            <div class="card"><strong>Itens Saídos no Turno</strong><div style="font-size:1.2rem;color:var(--accent);">${t.UnitsSold} un</div><div style="font-size:0.78rem;color:var(--muted);">${state.sales.length} venda(s) lançada(s)</div></div>
+          </div>`;
+
+        const moneyHtml = owner ? `
+          <div class="row-2" style="margin-bottom:8px;">
+            <div class="card"><strong>Pix</strong><div style="font-size:1.2rem;color:var(--accent);">${fmt(t.Pix)}</div></div>
+            <div class="card"><strong>Débito</strong><div style="font-size:1.2rem;color:var(--accent);">${fmt(t.Débito)}</div></div>
+            <div class="card"><strong>Crédito</strong><div style="font-size:1.2rem;color:var(--accent);">${fmt(t.Crédito)}</div></div>
+            <div class="card"><strong>Dinheiro</strong><div style="font-size:1.2rem;color:var(--accent);">${fmt(t.Dinheiro)}</div></div>
+          </div>
+          <div class="card" style="border-color:var(--ok);">
+            <strong>Total Geral do Turno (Caixa inicial R$ 0,00)</strong>
+            <div style="font-size:1.5rem;font-weight:800;color:var(--ok);">${fmt(t.Geral)}</div>
+          </div>` : '';
+
+        document.getElementById('closing-blocks').innerHTML = shiftSummaryHtml + moneyHtml;
+
+        const groupedCats = buildCategoryAndItemBreakdown();
+        const maxCatQty = groupedCats.length ? groupedCats[0].totalQty : 1;
+
+        document.getElementById('top-items-chart').innerHTML = groupedCats.length
+          ? groupedCats.map(grp => {
+              const pct = Math.max(8, Math.round((grp.totalQty / maxCatQty) * 100));
+              const itemsRows = grp.items.map(it =>
+                `<div class="topic-sold-item"><span>• ${it.name}</span><strong>${it.qty} un</strong></div>`
+              ).join('');
+              return `
+                <div class="topic-sold-box">
+                  <div class="topic-sold-header">
+                    <span>▸ ${grp.cat}</span>
+                    <span>${grp.totalQty} un</span>
+                  </div>
+                  <div class="bar-track" style="margin-bottom:8px;"><div class="bar-fill" style="width:${pct}%"></div></div>
+                  ${itemsRows}
+                </div>`;
+            }).join('')
+          : '<div style="color:var(--muted);font-size:0.85rem;">Nenhuma venda registrada no turno atual.</div>';
+
+        if (!owner) return;
+
+        let tbodyHtml = '';
+        let barsHtml = '';
+
+        MAIN_SIX_INSUMOS.forEach(ins => {
+          const pred = Number(state.shift.predictedSix[ins.id] || 0);
+          const real = Number(state.shift.realSix[ins.id] || 0);
+          let pctLabel = '0,0% (Bateu)';
+          let isLoss = false;
+
+          if (real > 0 || pred > 0) {
+            if (real > 0) {
+              const diffPct = ((real - pred) / real) * 100;
+              if (Math.abs(diffPct) < 0.2) {
+                pctLabel = '0,0% (Bateu)';
+              } else if (diffPct > 0) {
+                pctLabel = `-${diffPct.toFixed(1)}% Perda`;
+                isLoss = true;
+              } else {
+                pctLabel = `+${Math.abs(diffPct).toFixed(1)}% Sobra/Ganho`;
+              }
+            } else {
+              pctLabel = 'Sem dado real';
+            }
+          }
+
+          tbodyHtml += `
+            <tr>
+              <td><strong>${ins.name}</strong> <span style="color:var(--muted);font-size:0.75rem;">(${ins.unit})</span></td>
+              <td>${pred}</td>
+              <td><input type="number" step="1" value="${real}" data-real-insumo="${ins.id}" style="width:82px;padding:5px 7px;font-size:0.82rem;" /></td>
+              <td style="color:${isLoss ? 'var(--danger)' : 'var(--ok)'};font-weight:700;">${pctLabel}</td>
+            </tr>`;
+
+          const barPct = real > 0 ? Math.min(100, Math.round((pred / real) * 100)) : 0;
+          barsHtml += `
+            <div style="margin-bottom:8px;">
+              <div style="display:flex;justify-content:space-between;font-size:0.78rem;">
+                <span>${ins.name}: Previsto ${pred} ${ins.unit} × Real ${real} ${ins.unit}</span>
+                <span>${pctLabel}</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill ${isLoss ? 'loss' : 'ok'}" style="width:${barPct}%"></div></div>
+            </div>`;
+        });
+
+        document.getElementById('yield-loss-tbody').innerHTML = tbodyHtml;
+        document.getElementById('yield-loss-bars').innerHTML = barsHtml;
+      }
+
+      function copyClosingText() {
+        if (!isOwner()) return;
+        const t = getClosingTotals();
+        const groupedCats = buildCategoryAndItemBreakdown();
+        const topicsLines = groupedCats.map(g => `- ${g.cat}: ${g.totalQty} un`).join('\n');
+        const text =
+          'FECHAMENTO 2D ADEGA\n' +
+          'Pix: ' + fmt(t.Pix) + '\n' +
+          'Débito: ' + fmt(t.Débito) + '\n' +
+          'Crédito: ' + fmt(t.Crédito) + '\n' +
+          'Dinheiro: ' + fmt(t.Dinheiro) + '\n' +
+          'Itens vendidos: ' + t.UnitsSold + ' un\n' +
+          (topicsLines ? 'Por tópico:\n' + topicsLines + '\n' : '') +
+          'Total Geral: ' + fmt(t.Geral) + ' (' + state.sales.length + ' vendas)';
+        if (navigator.clipboard) navigator.clipboard.writeText(text);
+        alert('Resumo copiado para colar no WhatsApp!');
+      }
+
+      function renderHistory() {
+        const perPage = 50;
+        const owner = isOwner();
+        const totalPages = Math.max(1, Math.ceil(state.sales.length / perPage));
+        if (historyPage > totalPages) historyPage = totalPages;
+        document.getElementById('history-page-info').textContent = `Pág ${historyPage}/${totalPages}`;
+        const slice = state.sales.slice((historyPage - 1) * perPage, historyPage * perPage);
+        const list = document.getElementById('history-list');
+        if (!slice.length) {
+          list.innerHTML = '<div style="color:var(--muted);">Nenhuma venda registrada ainda.</div>';
+          return;
+        }
+        list.innerHTML = slice.map(s => `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;">
+              <strong>${s.date}</strong>
+              ${owner ? `<span style="color:var(--accent);font-weight:800;">${fmt(s.total)}</span>` : ''}
+            </div>
+            <div style="font-size:0.8rem;color:var(--muted);margin-top:4px;">
+              ${s.items.map(i => `${i.qty}x ${i.name}`).join(', ')}
+            </div>
+            ${owner ? `<div style="font-size:0.78rem;margin-top:4px;">Pagamento: <strong>${s.paymentMode}</strong></div>` : ''}
+          </div>`).join('');
+      }
+
+      function bindEvents() {
+        document.getElementById('login-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          const u = document.getElementById('login-user').value.trim().toLowerCase();
+          const p = document.getElementById('login-pass').value;
+          const acc = ACCOUNTS[u];
+          if (acc && acc.pass === p) {
+            setSession({ role: acc.role, label: acc.label });
+            playSound('success');
+            updateRoleUI();
+          } else {
+            playSound('error');
+            document.getElementById('login-error').classList.remove('hidden');
+          }
+        });
+
+        document.getElementById('btn-logout').addEventListener('click', function () {
+          setSession(null);
+          updateRoleUI();
+        });
+
+        document.getElementById('btn-open-shift').addEventListener('click', openShift);
+        document.getElementById('btn-close-shift').addEventListener('click', closeShift);
+
+        document.getElementById('brand-hub').addEventListener('click', () => showTab('hub'));
+        document.querySelectorAll('nav button[data-tab]').forEach(btn => {
+          btn.addEventListener('click', () => showTab(btn.dataset.tab));
+        });
+        document.querySelectorAll('[data-go-tab]').forEach(card => {
+          card.addEventListener('click', () => showTab(card.dataset.goTab));
+        });
+
+        document.getElementById('btn-audio-toggle').addEventListener('click', toggleAudio);
+        document.getElementById('btn-audio-test').addEventListener('click', () => playSound('beep'));
+
+        document.getElementById('pdv-search').addEventListener('input', renderPDV);
+        document.getElementById('pdv-search').addEventListener('keydown', function (e) {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          const code = e.target.value.trim();
+          if (!code) return;
+          if (!tryProcessBarcode(code)) {
+            playSound('error');
+            alert('Código de barras não encontrado: ' + code);
+            scanBuffer = '';
+          }
+        });
+
+        document.getElementById('pdv-topics').addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-topic]');
+          if (!btn) return;
+          activeTopic = btn.dataset.topic;
+          renderPDV();
+        });
+
+        document.getElementById('pdv-products').addEventListener('click', function (e) {
+          const addBtn = e.target.closest('[data-add-id]');
+          if (addBtn) { handleProductClick(addBtn.dataset.addId); return; }
+          const priceBtn = e.target.closest('[data-price-id]');
+          if (priceBtn) { openPriceModal(priceBtn.dataset.priceId); }
+        });
+
+        document.getElementById('btn-clear-cart').addEventListener('click', clearCart);
+        document.getElementById('cart-items').addEventListener('click', function (e) {
+          const dec = e.target.closest('[data-cart-dec]');
+          if (dec) { changeQty(dec.dataset.cartDec, -1); return; }
+          const inc = e.target.closest('[data-cart-inc]');
+          if (inc) { changeQty(inc.dataset.cartInc, 1); return; }
+          const pr = e.target.closest('[data-price-id]');
+          if (pr) { openPriceModal(pr.dataset.priceId); }
+        });
+
+        document.querySelectorAll('.pay-btn').forEach(btn => {
+          btn.addEventListener('click', () => setPaymentMode(btn.dataset.pay));
+        });
+
+        document.getElementById('cash-received').addEventListener('input', updateChange);
+        document.getElementById('cash-received').addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            finishSale();
+          }
+        });
+        document.querySelectorAll('[data-cash]').forEach(btn => {
+          btn.addEventListener('click', () => setQuickCash(btn.dataset.cash));
+        });
+
+        document.getElementById('btn-add-split').addEventListener('click', function () {
+          if (splitPayments.length >= 4) return;
+          splitPayments.push({ method: 'Pix', amount: 0 });
+          updatePaymentUI();
+        });
+        document.getElementById('btn-split-even').addEventListener('click', splitEvenly);
+        document.getElementById('split-rows').addEventListener('change', function (e) {
+          const sel = e.target.closest('[data-split-method]');
+          if (sel) {
+            splitPayments[Number(sel.dataset.splitMethod)].method = sel.value;
+            updatePaymentUI();
+          }
+        });
+        document.getElementById('split-rows').addEventListener('input', function (e) {
+          const inp = e.target.closest('[data-split-amount]');
+          if (inp) {
+            splitPayments[Number(inp.dataset.splitAmount)].amount = parseMoneyInput(inp.value);
+            updateChange();
+          }
+        });
+        document.getElementById('split-rows').addEventListener('click', function (e) {
+          const rm = e.target.closest('[data-split-rm]');
+          if (rm) {
+            if (splitPayments.length <= 2) return;
+            splitPayments.splice(Number(rm.dataset.splitRm), 1);
+            updatePaymentUI();
+          }
+        });
+
+        document.getElementById('btn-finish-sale').addEventListener('click', finishSale);
+
+        document.getElementById('stock-search').addEventListener('input', renderStock);
+        document.getElementById('stock-cat-filter').addEventListener('change', renderStock);
+        document.getElementById('btn-new-product').addEventListener('click', () => openProductModal(''));
+        document.getElementById('btn-export-json').addEventListener('click', exportJSON);
+        document.getElementById('btn-import-json').addEventListener('click', () => document.getElementById('input-import-json').click());
+        document.getElementById('input-import-json').addEventListener('change', function (e) {
+          importJSONFile(e.target.files[0]);
+          e.target.value = '';
+        });
+        document.getElementById('stock-tbody').addEventListener('click', function (e) {
+          const editBtn = e.target.closest('[data-edit-id]');
+          if (editBtn) openProductModal(editBtn.dataset.editId);
+        });
+
+        document.getElementById('yield-loss-tbody').addEventListener('change', function (e) {
+          const inp = e.target.closest('[data-real-insumo]');
+          if (inp) updateRealSix(inp.dataset.realInsumo, inp.value);
+        });
+
+        document.getElementById('mdrink-sizes').addEventListener('click', function (e) {
+          const b = e.target.closest('[data-drink-size]');
+          if (!b || !drinkDraft) return;
+          drinkDraft.sizeIdx = Number(b.dataset.drinkSize);
+          renderDrinkModalOptions();
+        });
+        document.getElementById('mdrink-intensities').addEventListener('click', function (e) {
+          const b = e.target.closest('[data-drink-int]');
+          if (!b || !drinkDraft) return;
+          drinkDraft.intensityIdx = Number(b.dataset.drinkInt);
+          renderDrinkModalOptions();
+        });
+        document.getElementById('mdrink-spirit').addEventListener('change', function (e) {
+          if (!drinkDraft) return;
+          drinkDraft.spiritIdx = Number(e.target.value);
+          renderDrinkModalOptions();
+        });
+        document.getElementById('mdrink-addons').addEventListener('click', function (e) {
+          const b = e.target.closest('[data-drink-addon]');
+          if (!b || !drinkDraft) return;
+          const idx = Number(b.dataset.drinkAddon);
+          const pos = drinkDraft.addonIdxs.indexOf(idx);
+          if (pos === -1) drinkDraft.addonIdxs.push(idx);
+          else drinkDraft.addonIdxs.splice(pos, 1);
+          renderDrinkModalOptions();
+        });
+        document.getElementById('btn-confirm-drink').addEventListener('click', confirmDrinkModal);
+        document.getElementById('btn-cancel-drink').addEventListener('click', closeDrinkModal);
+
+        document.querySelectorAll('[data-pct]').forEach(btn => {
+          btn.addEventListener('click', function () {
+            const pct = Number(btn.dataset.pct);
+            const input = document.getElementById('mp-value');
+            const base = parseFloat(input.value) || 0;
+            input.value = Math.max(0, base * (1 + pct / 100)).toFixed(2);
+          });
+        });
+        document.getElementById('btn-save-price').addEventListener('click', saveQuickPrice);
+        document.getElementById('btn-cancel-price').addEventListener('click', closePriceModal);
+
+        document.getElementById('btn-save-product').addEventListener('click', saveProductModal);
+        document.getElementById('btn-cancel-product').addEventListener('click', closeProductModal);
+
+        document.getElementById('btn-copy-closing').addEventListener('click', copyClosingText);
+        document.getElementById('btn-hist-prev').addEventListener('click', function () {
+          historyPage = Math.max(1, historyPage - 1);
+          renderHistory();
+        });
+        document.getElementById('btn-hist-next').addEventListener('click', function () {
+          historyPage = historyPage + 1;
+          renderHistory();
+        });
+
+        document.addEventListener('keydown', function (e) {
+          if (!getSession()) return;
+          if (e.key === 'F2') { e.preventDefault(); showTab('pdv'); document.getElementById('pdv-search').focus(); return; }
+          if (e.key === 'F8') { e.preventDefault(); finishSale(); return; }
+          if (e.key === 'Escape') { closePriceModal(); closeProductModal(); closeDrinkModal(); return; }
+
+          const active = document.activeElement;
+          const searchEl = document.getElementById('pdv-search');
+          const isTypingInOtherField = active && active !== searchEl && (
+            active.tagName === 'INPUT' ||
+            active.tagName === 'TEXTAREA' ||
+            active.tagName === 'SELECT' ||
+            active.isContentEditable
+          );
+          if (isTypingInOtherField) return;
+
+          const now = Date.now();
+          if (now - lastScanTime > 120) {
+            scanBuffer = '';
+          }
+          lastScanTime = now;
+
+          if (e.key === 'Enter' && active !== searchEl) {
+            if (scanBuffer.length >= 4) {
+              e.preventDefault();
+              if (!tryProcessBarcode(scanBuffer)) {
+                playSound('error');
+                alert('Código de barras não encontrado: ' + scanBuffer);
+                scanBuffer = '';
+              }
+            }
+            return;
+          }
+
+          if (e.key.length === 1 && /[0-9A-Za-z-]/.test(e.key)) {
+            scanBuffer += e.key;
+          }
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        loadState();
+        document.getElementById('btn-audio-toggle').textContent = state.audioEnabled ? '🔊 Som' : '🔇 Mudo';
+        initSelects();
+        bindEvents();
+        updateRoleUI();
+      });
+    })();
+  </script>
+</body>
+</html>
